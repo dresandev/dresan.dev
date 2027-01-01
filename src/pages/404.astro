@@ -1,43 +1,272 @@
 ---
-import { HOST_URL } from "astro:env/client"
 import { getRelativeLocaleUrl } from "astro:i18n"
 import { getLangFromUrl, useTranslations } from "@/i18n/utils"
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/i18n/ui"
 import Layout from "@/layouts/layout.astro"
+import { SOCIAL_LINKS } from "@/constants/urls"
+import { createCanonical } from "@/helpers/get-canonical"
 import Action from "@/components/ui/action.astro"
+import Avatar from "@/components/ui/avatar.astro"
+import PixelArrow from "@/components/ui/pixel-arrow.astro"
+import { APP_ROUTE } from "@/constants/app-routes"
 
 const locale = getLangFromUrl(Astro.url)
-const isValidLocale = SUPPORTED_LOCALES.includes(locale)
-const newLocale = isValidLocale ? locale : DEFAULT_LOCALE
-
-if (!isValidLocale) {
-  throw Astro.rewrite(`/${newLocale}/404`)
-}
-
 const t = useTranslations(locale)
 
-const title = "Dresan - 404"
+const title = t("seo.404.title")
 const description = t("seo.404.description")
-const canonical = `${HOST_URL}/${locale}/404`
+const canonical = createCanonical(APP_ROUTE.notFound.path, locale, Astro.site)
 ---
 
-<Layout title={title} description={description} canonical={canonical} vh={true}>
-  <h1 class="title">404</h1>
-  <p class="description">{t("404.description")} ♨︎_♨︎</p>
-  <Action as="a" href={getRelativeLocaleUrl(locale, "/")}>
-    {t("404.goBackHomeLink")}
-  </Action>
+<Layout title={title} description={description} canonical={canonical} bare>
+  <section class="not-found" data-not-found>
+    <h1 class="not-found__title">
+      <span class="sr-only">404</span>
+      <span aria-hidden="true">4</span>
+      <Avatar id="not-found-avatar" class="not-found__avatar" />
+      <span aria-hidden="true">4</span>
+    </h1>
+    <p class="not-found__description">{t("404.description")}</p>
+    <Action as="a" href={getRelativeLocaleUrl(locale, "/")} class="not-found__link action-outline">
+      <PixelArrow class="not-found__arrow" />
+      {t("404.goBackHomeLink")}
+    </Action>
+
+    <ul class="not-found__socials">
+      {SOCIAL_LINKS.map(({ href, label }) => (
+        <li>
+          <Action
+            as="a"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="action-outline"
+          >
+            {label}
+          </Action>
+        </li>
+      ))}
+    </ul>
+
+    <div class="not-found__darkness" aria-hidden="true"></div>
+
+    <Action
+      as="button"
+      type="button"
+      class="not-found__switch action-outline"
+      data-light-switch
+      data-label-on={t("404.turnLightsOn")}
+      data-label-off={t("404.turnLightsOff")}
+    >
+      {t("404.turnLightsOn")}
+    </Action>
+
+    <div class="not-found__cursor" data-cursor aria-hidden="true"></div>
+  </section>
 </Layout>
 
 <style>
-  .title {
-    font-size: clamp(150px, 137.872px + 3.236vw, 200px);
-    line-height: 1;
-    font-family: var(--secondary-font);
+  .not-found {
+    --darkness: 0.88;
+    --light-x: 50vw;
+    --light-y: 50vh;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-block-size: 100svh;
+    padding: 16px calc(var(--page-padding-inline) - 8px);
+    background-color: hsl(221 40% 6%);
+    color: hsl(220 19.4% 87.8%);
   }
 
-  .description {
-    font-size: 20px;
-    padding-block-end: 24px;
+  .not-found::before,
+  .not-found__socials {
+    flex: 1 1 16px;
+  }
+
+  .not-found::before {
+    content: "";
+  }
+
+  .not-found__title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: min(38vi, 50svh, 22rem);
+    font-weight: 700;
+    line-height: 1;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .not-found__avatar {
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline: -0.12em;
+    pointer-events: none;
+  }
+
+  .not-found__avatar :global(:is(rect, path)) {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .not-found__description {
+    margin-block-end: 16px;
+    font-size: clamp(1.25rem, 1rem + 1.5vi, 2rem);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .not-found__link {
+    gap: 10px;
+  }
+
+  .not-found__socials {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-end;
+    gap: 8px clamp(1rem, 0.5rem + 2vi, 2.5rem);
+    padding-block-start: 16px;
+  }
+
+  .not-found__arrow {
+    inline-size: 15px;
+    block-size: 15px;
+    scale: -1 1;
+  }
+
+  .not-found__darkness {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(
+      circle max(26vmin, 170px) at var(--light-x) var(--light-y),
+      transparent 0%,
+      hsl(0 0% 0% / calc(var(--darkness) * 0.12)) 55%,
+      hsl(0 0% 0% / calc(var(--darkness) * 0.77)) 85%,
+      hsl(0 0% 0% / var(--darkness)) 100%
+    );
+    pointer-events: none;
+  }
+
+  .not-found__switch {
+    position: fixed;
+    inset-block-start: 16px;
+    inset-inline-end: calc(var(--page-padding-inline) - 8px);
+    color: hsl(0 0% 65%);
+  }
+
+  .not-found[data-lights-on] {
+    .not-found__darkness {
+      visibility: hidden;
+    }
+
+    .not-found__switch {
+      background-color: transparent;
+      color: inherit;
+    }
+  }
+
+  .not-found__cursor {
+    --size: 12px;
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(--size);
+    block-size: var(--size);
+    margin: calc(var(--size) / -2);
+    border-radius: 50%;
+    background-color: hsl(231.43, 100%, 98.63%);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .not-found[data-has-mouse]:not([data-lights-on]) {
+    &,
+    & :global(*) {
+      cursor: none;
+    }
+
+    .not-found__cursor {
+      visibility: visible;
+    }
+  }
+
+  @media (height < 30rem) {
+    .not-found__title {
+      font-size: 38svh;
+    }
+  }
+
+  @media (scripting: none), not ((hover: hover) and (pointer: fine)) {
+    .not-found__darkness,
+    .not-found__switch {
+      display: none;
+    }
   }
 </style>
+
+<script>
+  import { createAvatarAnimator } from "@/lib/avatar-animator"
+
+  const MAX_LOOK = 18
+  const DAZZLED_POSE = { leftEyeOpen: 0.3, rightEyeOpen: 0.3 }
+
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)")
+
+  const initFlashlight = (page: HTMLElement) => {
+    const avatar = page.querySelector<SVGSVGElement>("[data-avatar]")
+    const animator = avatar && createAvatarAnimator(avatar)
+    avatar?.addEventListener("click", () => animator?.morphToRandomShape())
+
+    const lookAtLight = (x: number, y: number) => {
+      if (!avatar || !animator) return
+      const { left, top, width, height } = avatar.getBoundingClientRect()
+      const offsetX = x - (left + width / 2)
+      const offsetY = y - (top + height / 2)
+      const distance = Math.hypot(offsetX, offsetY)
+      const reach = MAX_LOOK / Math.max(distance, width / 2)
+      const isDark = finePointer.matches && !page.hasAttribute("data-lights-on")
+      const isDazzled = isDark && distance < width / 4
+
+      animator.moveTo({
+        lookX: offsetX * reach,
+        lookY: offsetY * reach,
+        ...(isDazzled && DAZZLED_POSE),
+      })
+    }
+
+    const pointLight = (x: number, y: number) => {
+      page.style.setProperty("--light-x", `${x}px`)
+      page.style.setProperty("--light-y", `${y}px`)
+      lookAtLight(x, y)
+    }
+
+    const cursor = page.querySelector<HTMLElement>("[data-cursor]")
+    const followPointer = ({ clientX, clientY, pointerType }: PointerEvent) => {
+      page.toggleAttribute("data-has-mouse", pointerType !== "touch")
+      if (cursor) cursor.style.translate = `${clientX}px ${clientY}px`
+      pointLight(clientX, clientY)
+    }
+    window.addEventListener("pointermove", followPointer, { passive: true })
+    window.addEventListener("pointerdown", followPointer, { passive: true })
+
+    page.addEventListener("focusin", ({ target }) => {
+      if (!(target instanceof HTMLElement) || !target.matches(":focus-visible")) return
+      const { left, top, width, height } = target.getBoundingClientRect()
+      pointLight(left + width / 2, top + height / 2)
+    })
+
+    const lightSwitch = page.querySelector<HTMLButtonElement>("[data-light-switch]")
+    lightSwitch?.addEventListener("click", () => {
+      const isOn = page.toggleAttribute("data-lights-on")
+      const { labelOn = "", labelOff = "" } = lightSwitch.dataset
+      lightSwitch.textContent = isOn ? labelOff : labelOn
+    })
+  }
+
+  const page = document.querySelector<HTMLElement>("[data-not-found]")
+  if (page) initFlashlight(page)
+</script>
