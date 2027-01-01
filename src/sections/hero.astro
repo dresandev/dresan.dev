@@ -1,0 +1,133 @@
+---
+import { HERO_3D_CONFIG } from "@/constants/hero-3d"
+import Hero3D from "@/components/hero-3d.astro"
+import TextEncrypt from "@/components/ui/text-encrypt.astro"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+
+const t = useTranslations(getLangFromUrl(Astro.url))
+---
+
+<div class="hero-stage">
+  <div class="hero-stage__canvas">
+    <Hero3D {...HERO_3D_CONFIG} />
+  </div>
+  <section class="hero" data-hero-scroll>
+    <TextEncrypt
+      as="h1"
+      class="title"
+      text={t("hero.title")}
+      from="var(--color-accent)"
+      to="var(--color-text-primary)"
+      colorDuration={100}
+      scrambleDuration={150}
+      stagger={40}
+    />
+    <div class="hero__top">
+      <TextEncrypt
+        as="p"
+        class="description description-left"
+        text={t("hero.left")}
+        from="var(--color-accent)"
+        to="var(--color-text-primary)"
+        colorDuration={10}
+        scrambleDuration={100}
+        speed={1.8}
+        stagger={25}
+      />
+      <TextEncrypt
+        as="p"
+        class="description description-center"
+        text={t("hero.center")}
+        from="var(--color-accent)"
+        to="var(--color-text-primary)"
+        colorDuration={10}
+        scrambleDuration={100}
+        speed={1.8}
+        stagger={25}
+      />
+      <TextEncrypt
+        as="p"
+        class="description"
+        text={t("hero.right")}
+        from="var(--color-accent)"
+        to="var(--color-text-primary)"
+        colorDuration={10}
+        scrambleDuration={100}
+        speed={1.8}
+        stagger={25}
+      />
+    </div>
+  </section>
+</div>
+
+<style>
+  .hero-stage {
+    position: relative;
+  }
+
+  .hero-stage__canvas {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 100lvh;
+    overflow: hidden;
+  }
+
+  .hero {
+    position: relative;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    block-size: 100svh;
+    padding: var(--header-block-size) var(--page-padding-inline);
+  }
+
+  .title {
+    font-size: clamp(1.75rem, 0.885rem + 3.689vi, 5.313rem);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: pre-line;
+  }
+
+  .hero__top {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding-block-start: 8px;
+    margin-inline: -10px;
+  }
+
+  .description {
+    padding-inline-start: 10px;
+    font-family: var(--font-mono-primary);
+    white-space: pre-line;
+  }
+
+  .description-left {
+    font-size: 24px;
+    font-weight: 500;
+  }
+
+  @media (width <= 75rem) {
+    .hero__top {
+      display: block;
+    }
+
+    .description-center {
+      display: none;
+    }
+  }
+
+  @media (width <= 64rem) {
+    .hero {
+      flex-direction: column;
+    }
+
+    .description-left {
+      display: none;
+    }
+
+    .description-right {
+      line-height: 1.4;
+    }
+  }
+</style>

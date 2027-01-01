@@ -1,0 +1,94 @@
+---
+import { resolveHero3DConfig, type Hero3DConfigInput } from "@/lib/hero-3d/config"
+
+type Props = Hero3DConfigInput & {
+  dark?: Hero3DConfigInput
+  modelUrl?: string
+  label?: string
+  class?: string
+}
+
+const {
+  modelUrl = "/models/dresan.glb",
+  label = "Dresan",
+  class: _class,
+  dark = {},
+  ...configInput
+} = Astro.props
+const config = resolveHero3DConfig(configInput)
+const configDark = resolveHero3DConfig(dark, config)
+---
+
+<canvas
+  class="hero-3d"
+  data-hero-3d
+  data-config={JSON.stringify(config)}
+  data-config-dark={JSON.stringify(configDark)}
+  data-model-url={modelUrl}
+  role="img"
+  aria-label={label}
+  style={`--hero-3d-sky-light: ${config.background.sky}; --hero-3d-sky-dark: ${configDark.background.sky}`}
+></canvas>
+
+<style>
+  .hero-3d {
+    --hero-3d-sky: var(--hero-3d-sky-light);
+  }
+
+  :global(:root[data-theme="dark"]) .hero-3d {
+    --hero-3d-sky: var(--hero-3d-sky-dark);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .hero-3d {
+      --hero-3d-sky: var(--hero-3d-sky-dark);
+    }
+  }
+
+  .hero-3d {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--hero-3d-sky);
+    touch-action: pan-y;
+  }
+</style>
+
+<script>
+  import type { Hero3DConfig } from "@/lib/hero-3d/config"
+  import { markHero3DReady } from "@/lib/hero-3d/ready"
+  import { isDarkTheme, onThemeChange } from "@/lib/theme"
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        io.unobserve(entry.target)
+        const canvas = entry.target as HTMLCanvasElement
+        const light = JSON.parse(canvas.dataset.config ?? "{}") as Hero3DConfig
+        const dark = JSON.parse(canvas.dataset.configDark ?? "{}") as Hero3DConfig
+        const pick = (isDark: boolean) => (isDark ? dark : light)
+        import("@/lib/hero-3d")
+          .then(({ createHero3D }) => {
+            const hero = createHero3D(
+              canvas,
+              pick(isDarkTheme()),
+              canvas.dataset.modelUrl ?? "/models/dresan.glb",
+            )
+            onThemeChange((isDark) => hero.update(pick(isDark)))
+          })
+          .catch((e) => {
+            console.warn("[hero-3d] No se pudo cargar el hero 3D:", e)
+            markHero3DReady()
+          })
+      }
+    },
+    { rootMargin: "200px" },
+  )
+
+  document
+    .querySelectorAll<HTMLCanvasElement>("[data-hero-3d]")
+    .forEach((canvas) => io.observe(canvas))
+</script>
