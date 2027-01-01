@@ -1,0 +1,75 @@
+---
+import type { HTMLAttributes } from "astro/types"
+import { AVATAR_REST_POSE, AVATAR_REST_SHAPE, drawAvatar, toShapeValues } from "@/lib/avatar"
+
+interface Props extends Omit<HTMLAttributes<"svg">, "id"> {
+  /** Prefijo de los degradados: debe ser único en la página */
+  id: string
+}
+
+const { id, class: className, ...rest } = Astro.props
+
+const outlineId = `${id}-outline`
+const topId = `${id}-top`
+const bottomId = `${id}-bottom`
+const centerId = `${id}-center`
+const fadeId = `${id}-fade`
+const maskId = `${id}-mask`
+
+const { outline, leftEye, rightEye, colors } = drawAvatar(
+  toShapeValues(AVATAR_REST_SHAPE),
+  AVATAR_REST_POSE,
+)
+const [topLeft, topRight, bottomLeft, bottomRight, center] = colors
+
+const area = { x: -200, y: -200, width: 400, height: 400 }
+const horizontal = { gradientUnits: "userSpaceOnUse", x1: -115, x2: 115, y1: 0, y2: 0 } as const
+const vertical = { gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: -105, y2: 105 } as const
+---
+
+<svg
+  class:list={["avatar", className]}
+  data-avatar
+  viewBox="-170 -170 340 340"
+  aria-hidden="true"
+  {...rest}
+>
+  <defs>
+    <clipPath id={outlineId}>
+      <path d={outline} data-avatar-outline></path>
+    </clipPath>
+    <linearGradient id={topId} {...horizontal}>
+      <stop offset="0" stop-color={topLeft} data-avatar-color="0"></stop>
+      <stop offset="1" stop-color={topRight} data-avatar-color="1"></stop>
+    </linearGradient>
+    <linearGradient id={bottomId} {...horizontal}>
+      <stop offset="0" stop-color={bottomLeft} data-avatar-color="2"></stop>
+      <stop offset="1" stop-color={bottomRight} data-avatar-color="3"></stop>
+    </linearGradient>
+    <radialGradient id={centerId} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="125">
+      <stop offset="0" stop-color={center} data-avatar-color="4"></stop>
+      <stop offset="1" stop-color={center} stop-opacity="0" data-avatar-color="4"></stop>
+    </radialGradient>
+    <linearGradient id={fadeId} {...vertical}>
+      <stop offset="0" stop-color="hsl(0 0% 100%)" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="hsl(0 0% 100%)"></stop>
+    </linearGradient>
+    <mask id={maskId} maskUnits="userSpaceOnUse" {...area}>
+      <rect {...area} fill={`url(#${fadeId})`}></rect>
+    </mask>
+  </defs>
+  <g clip-path={`url(#${outlineId})`}>
+    <rect {...area} fill={`url(#${topId})`}></rect>
+    <rect {...area} fill={`url(#${bottomId})`} mask={`url(#${maskId})`}></rect>
+    <rect {...area} fill={`url(#${centerId})`}></rect>
+  </g>
+  <path d={leftEye} data-avatar-eye="left"></path>
+  <path d={rightEye} data-avatar-eye="right"></path>
+</svg>
+
+<style>
+  .avatar {
+    overflow: visible;
+    fill: hsl(0 0% 0%);
+  }
+</style>
