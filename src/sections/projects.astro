@@ -1,0 +1,173 @@
+---
+import ProjectCard from "@/components/project-card.astro"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+
+const t = useTranslations(getLangFromUrl(Astro.url))
+
+const PROJECTS = [
+  {
+    slug: "la-velada-vi",
+    title: "La velada VI",
+    type: t("projects.type.website"),
+    tag: t("projects.tag.event"),
+    href: "https://infolavelada.com",
+  },
+  {
+    slug: "dreflix",
+    title: "Dreflix",
+    type: t("projects.type.website"),
+    tag: t("projects.tag.movies"),
+    href: "https://dreflix.vercel.app",
+  },
+  {
+    slug: "vexara",
+    title: "Vexara",
+    type: t("projects.type.website"),
+    tag: t("projects.tag.ecommerce"),
+    href: "https://vexara.vercel.app/",
+  },
+  {
+    slug: "minestyle",
+    title: "MineStyle",
+    type: t("projects.type.website"),
+    tag: t("projects.tag.minecraft"),
+    href: "https://minestyle.vercel.app/",
+  },
+  {
+    slug: "drinko",
+    title: "Drinko",
+    type: t("projects.type.website"),
+    tag: t("projects.tag.product"),
+    href: "https://drinko-info.vercel.app",
+  },
+  {
+    slug: "linkpeek",
+    title: "LinkPeek",
+    type: t("projects.type.website"),
+    tag: t("projects.tag.links"),
+    href: "https://linkpeek.vercel.app/",
+  },
+]
+
+const EXTRA_PROJECTS = [
+  {
+    slug: "github-tags-component",
+    title: "GitHub Tags Input",
+    type: t("projects.type.component"),
+    tag: t("projects.tag.tagsInput"),
+    href: "https://github.com/dresandev/github-tags-input",
+  },
+  {
+    slug: "youtube-shorts-auto-scroll-extension",
+    title: "Shorts Auto Scroll",
+    type: t("projects.type.extension"),
+    tag: t("projects.tag.youtube"),
+    href: "https://github.com/dresandev/youtube-shorts-autoscroll-extension",
+  },
+  {
+    slug: "react-new-component",
+    title: "New Component",
+    type: "CLI",
+    tag: t("projects.tag.generator"),
+    href: "https://github.com/dresandev/new-component",
+  },
+]
+---
+
+<section id="projects" class="projects" aria-labelledby="projects-title">
+  <h2 id="projects-title" class="sr-only">
+    {t("projects.featured")}
+  </h2>
+  {PROJECTS.map(({ slug, title, type, tag, href }) => (
+    <ProjectCard
+      class="project"
+      image={`/images/projects/main/${slug}/cover.avif`}
+      hoverImage={`/images/projects/main/${slug}/hover.avif`}
+      title={title}
+      alt={`${title} - ${type}`}
+      type={type}
+      tag={tag}
+      href={href}
+    />
+  ))}
+
+  <h2 class="sr-only">{t("projects.others")}</h2>
+  <div class="extras">
+    {EXTRA_PROJECTS.map(({ slug, title, type, tag, href }) => (
+      <ProjectCard
+        class="extra"
+        image={`/images/projects/extra/${slug}/cover.avif`}
+        hoverImage={`/images/projects/extra/${slug}/hover.avif`}
+        title={title}
+        alt={title}
+        type={type}
+        tag={tag}
+        href={href}
+      />
+    ))}
+  </div>
+</section>
+
+<style>
+  .projects {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3.5rem, 2.408rem + 4.66vi, 8rem);
+    padding: 112px var(--page-padding-inline);
+  }
+
+  .project {
+    inline-size: 61.875svw;
+  }
+
+  .project:nth-of-type(even) {
+    align-self: flex-end;
+  }
+
+  .extras {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: 50px 50px auto;
+    gap: clamp(3rem, 1.5rem + 6vi, 8rem) clamp(1.5rem, 0.5rem + 4vi, 5rem);
+  }
+
+  .extra {
+    --project-card-ratio: 1;
+    aspect-ratio: 1;
+    max-inline-size: 26.042svw;
+    inline-size: 100%;
+  }
+
+  .extra:nth-child(2) {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+  }
+
+  .extra:nth-child(3) {
+    grid-column: 3;
+    grid-row: 3;
+    justify-self: end;
+  }
+
+  @media (width <= 50rem) {
+    .project {
+      inline-size: 100%;
+    }
+
+    .extras {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+    }
+
+    .extra {
+      max-inline-size: 500px;
+    }
+
+    .extra:nth-child(n) {
+      grid-column: auto;
+      justify-self: center;
+    }
+  }
+</style>

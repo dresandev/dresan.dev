@@ -1,111 +1,244 @@
 ---
-import type { Project } from "@/types"
-import { getLangFromUrl, useTranslations } from "@/i18n/utils"
-import ProjectModal from "@/components/project-modal.astro"
+import PixelArrow from "@/components/ui/pixel-arrow.astro"
+import type { PixelRevealConfig } from "@/lib/pixel-reveal"
 
-interface Props extends Project {}
+interface Props {
+  image: string
+  hoverImage: string
+  alt: string
+  title: string
+  type: string
+  tag: string
+  href: string
+  class?: string
+}
 
-const { id, title, descriptionI18nId, imageUrl, gradient, modalData } = Astro.props
+const { image, hoverImage, alt, title, type, tag, href, class: className, ...props } = Astro.props
 
-const modalId = `${id}-modal`
+const isExternal = /^https?:\/\//.test(href)
 
-const locale = getLangFromUrl(Astro.url)
-const t = useTranslations(locale)
+const CARD_CONFIG: PixelRevealConfig = {
+  inMs: 350,
+  outMs: 350,
+  ease: "linear",
+  cell: 12,
+  shape: "square",
+  jitter: 0,
+  band: 4,
+  sides: "all",
+  circ: 0,
+  round: 0,
+  grow: "none",
+  growAmt: 0,
+  exit: "contract",
+}
+
+const FRONT_POWER = 4
 ---
 
-<button
-  style={{ "--gradient": gradient }}
-  class="modal-trigger"
-  data-modal-trigger-id={modalId}
-  type="button"
+<article
+  class:list={["project-card", className]}
+  data-project-card
+  data-config={JSON.stringify(CARD_CONFIG)}
+  data-power={FRONT_POWER}
+  {...props}
 >
-  <div class="gradient"></div>
-  <figure class="image-wrapper">
-    <img
-      class="image"
-      src={imageUrl}
-      alt={`${title} project cover image`}
-      width={550}
-      height={295}
-      loading="lazy"
-      decoding="sync"
-    />
-  </figure>
-  <h3 class="title">{title}</h3>
-  <p>{t(descriptionI18nId)}</p>
-</button>
-<ProjectModal id={modalId} title={title} gradient={gradient} {...modalData} />
+  <span class="project-card__tag">{tag}</span>
+  <a
+    class="project-card__link action-outline"
+    href={href}
+    target={isExternal ? "_blank" : undefined}
+    rel={isExternal ? "noopener noreferrer" : undefined}
+    draggable="false"
+    data-project-card-link
+  >
+    <div class="project-card__media">
+      <img
+        class="project-card__image"
+        src={image}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        data-project-card-cover
+      />
+      <img
+        class="project-card__image project-card__hover"
+        src={hoverImage}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        data-project-card-hover
+      />
+    </div>
+    <div class="project-card__caption">
+      <h3 class="project-card__title">
+        <PixelArrow class="project-card__arrow" />
+        {title}
+      </h3>
+      <p class="project-card__type">{type}</p>
+    </div>
+  </a>
+</article>
 
 <style>
-  .modal-trigger {
-    --transition-time: 350ms;
-    --border-radius: clamp(12px, 8.268px + 0.259vw, 16px);
-    --aspect-ratio: 3 / 2;
+  .project-card {
+    isolation: isolate;
     position: relative;
+    min-inline-size: 0;
+  }
+
+  .project-card__tag {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: 0;
+    padding-inline: 8px;
+    background-color: var(--color-accent);
+    color: hsl(243.5 100% 3.3%);
+    font-family: var(--font-mono-secondary);
+    text-transform: uppercase;
+    font-size: clamp(0.75rem, 0.735rem + 0.065vi, 0.813rem);
+  }
+
+  .project-card__link {
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    text-align: start;
-    border-radius: var(--border-radius);
+    gap: 8px;
+    outline-offset: 12px;
+  }
+
+  .project-card__link:hover:not(:focus-visible) {
+    outline-color: transparent;
+  }
+
+  .project-card__media {
+    position: relative;
+    aspect-ratio: var(--project-card-ratio, 16/8.68);
+    overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .image-wrapper {
-    display: grid;
-    place-items: center;
+  .project-card__image {
+    position: absolute;
+    inset: 0;
+    display: block;
     inline-size: 100%;
-    padding-inline: clamp(30px, 21.504px + 2.265vw, 65px);
-    aspect-ratio: var(--aspect-ratio);
-    border-radius: var(--border-radius);
-    background-image: var(--gradient);
-    overflow: hidden;
+    block-size: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
   }
 
-  .image {
-    block-size: auto;
-    border-radius: 12px;
-    border: clamp(3px, 2.272rem + 0.194vw, 6px) solid hsl(0 0% 100% / 0.6);
-    transition: transform var(--transition-time) cubic-bezier(0.4, 0, 0.2, 1);
+  .project-card__hover {
+    visibility: hidden;
   }
 
-  .title {
-    padding-block-start: 14px;
-    font-size: 24px;
+  .project-card__caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: clamp(0.813rem, 0.797rem + 0.065vi, 0.875rem);
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+
+  .project-card__title {
+    font-family: var(--font-sans-primary);
+    font-size: inherit;
+    font-weight: inherit;
+    display: flex;
+    align-items: center;
+  }
+
+  .project-card__arrow {
+    flex-shrink: 0;
+    inline-size: 0;
+    block-size: 10px;
+    margin-inline-end: 0;
+    /* Recorte en pasos de una celda: la flecha "se dibuja" pixel a pixel desde la esquina inferior izquierda. */
+    clip-path: inset(100% 100% 0 0);
+    transition:
+      inline-size 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+      margin-inline-end 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+      clip-path 0.2s steps(5, jump-start);
   }
 
   @media (hover: hover) {
-    .image-wrapper {
-      filter: contrast(1.2) grayscale(1);
-      transition: filter var(--transition-time) cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .gradient {
-      --active-opacity: 0.6;
-      position: absolute;
-      inset: 0;
-      aspect-ratio: var(--aspect-ratio);
-      background-image: var(--gradient);
-      transform: scale(1.15);
-      filter: blur(60px);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity var(--transition-time) cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    html[data-theme="dark"] .gradient {
-      --active-opacity: 0.3;
-    }
-
-    .modal-trigger:is(:focus-visible, :hover) .gradient {
-      opacity: var(--active-opacity);
-    }
-
-    .modal-trigger:is(:focus-visible, :hover) .image-wrapper {
-      filter: contrast(1) grayscale(0);
-    }
-
-    .modal-trigger:hover .image {
-      transform: scale(1.1);
+    .project-card:hover .project-card__arrow {
+      inline-size: 10px;
+      margin-inline-end: 6px;
+      clip-path: inset(0);
+      transition-delay: 0s, 0s, 0.1s;
     }
   }
+
+  .project-card__link:focus-visible .project-card__arrow {
+    inline-size: 10px;
+    margin-inline-end: 6px;
+    clip-path: inset(0);
+    transition-delay: 0s, 0s, 0.1s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-card__arrow {
+      transition: none;
+    }
+  }
+
+  .project-card__type {
+    font-family: var(--font-mono-primary);
+    text-align: end;
+  }
 </style>
+
+<script>
+  import { fromCenter, PixelReveal, type PixelRevealConfig } from "@/lib/pixel-reveal"
+
+  document.querySelectorAll<HTMLElement>("[data-project-card]").forEach((card) => {
+    const media = card.querySelector<HTMLElement>(".project-card__media")
+    const hover = card.querySelector<HTMLElement>("[data-project-card-hover]")
+    const link = card.querySelector<HTMLAnchorElement>("[data-project-card-link]")
+    if (!media || !hover || !link) return
+
+    const reveal = new PixelReveal({
+      host: media,
+      layer: hover,
+      cfg: JSON.parse(card.dataset.config ?? "{}") as PixelRevealConfig,
+      distance: fromCenter(Number(card.dataset.power) || 3),
+    })
+
+    let isTouchPressed = false
+    const releaseTouch = () => {
+      if (!isTouchPressed) return
+      isTouchPressed = false
+      reveal.setWant(false)
+    }
+
+    card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "touch") reveal.setWant(true)
+    })
+    card.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "touch" && !link.matches(":focus-visible")) reveal.setWant(false)
+    })
+    card.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return
+      isTouchPressed = true
+      reveal.setWant(true)
+    })
+    card.addEventListener("pointerup", releaseTouch)
+    card.addEventListener("pointercancel", releaseTouch)
+    // The long-press menu cancels the pointer, which would end the reveal mid-press.
+    card.addEventListener("contextmenu", (e) => {
+      if (isTouchPressed) e.preventDefault()
+    })
+    link.addEventListener("focus", () => {
+      if (link.matches(":focus-visible")) reveal.setWant(true)
+    })
+    link.addEventListener("blur", () => {
+      if (!card.matches(":hover")) reveal.setWant(false)
+    })
+  })
+</script>
