@@ -1,0 +1,21 @@
+{
+  "name": "dresan.dev",
+  "short_name": "dresan.dev",
+  "description": "Web personal de Dresan (Javier Andrés)",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#fff",
+  "background_color": "#fff",
+  "display": "standalone"
+}
