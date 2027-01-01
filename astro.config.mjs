@@ -9,6 +9,7 @@ export default defineConfig({
   adapter: vercel(),
   integrations: [
     sitemap({
+      filter: (page) => !/\/og\/?$/.test(page),
       i18n: {
         defaultLocale: "es",
         locales: {

@@ -1,0 +1,101 @@
+---
+import Hero3D from "@/components/hero-3d.astro"
+import { HERO_3D_CONFIG } from "@/constants/hero-3d"
+import "@/styles/reset.css"
+import "@/styles/fonts.css"
+import "@/styles/globals.css"
+
+export const prerender = true
+
+const { model, stickers } = HERO_3D_CONFIG
+---
+
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Dresan - OG image</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/models/dresan.glb" as="fetch" crossorigin="anonymous" />
+  </head>
+  <body>
+    <div class="og">
+      <Hero3D
+        {...HERO_3D_CONFIG}
+        model={{ ...model, intro: 0, parallax: 0 }}
+        stickers={{ ...stickers, prefill: true }}
+      />
+      <footer class="og__footer">
+        <p class="og__title">Transformo tus ideas en experiencias digitales</p>
+        <div class="og__meta">
+          <p class="og__role">Desarrollador de software</p>
+          <p class="og__url">dresan.dev</p>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
+
+<style>
+  body {
+    display: grid;
+    place-items: center;
+    min-block-size: 100vh;
+    background: var(--color-background-secondary);
+  }
+
+  .og {
+    position: relative;
+    inline-size: 1200px;
+    block-size: 630px;
+    flex-shrink: 0;
+    overflow: hidden;
+    color: var(--color-text-primary);
+  }
+
+  .og__footer {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 48px;
+    padding: 0 56px 48px;
+  }
+
+  .og__title {
+    max-inline-size: 22ch;
+    font-family: var(--font-sans-primary);
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .og__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .og__role {
+    font-family: var(--font-mono-primary);
+    font-size: 18px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .og__url {
+    padding-inline: 10px;
+    background-color: var(--color-accent);
+    color: hsl(243.5 100% 3.3%);
+    font-family: var(--font-mono-secondary);
+    font-size: 22px;
+    text-transform: uppercase;
+  }
+</style>
