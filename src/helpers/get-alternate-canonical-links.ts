@@ -1,7 +1,6 @@
-import { HOST_URL } from "astro:env/client"
 import { SUPPORTED_LOCALES } from "@/i18n/ui"
 
-export const getAlternateCanonicalLinks = (canonicalUrl: string) => {
+export const getAlternateCanonicalLinks = (canonicalUrl: string, hostUrl: string) => {
   const path = new URL(canonicalUrl).pathname
   const currentLocale = path.split("/")[1]
 
@@ -14,7 +13,7 @@ export const getAlternateCanonicalLinks = (canonicalUrl: string) => {
     ...alternateCanonicals,
     {
       hreflang: "x-default",
-      href: `${HOST_URL}/`,
-    }
+      href: `${hostUrl}/`,
+    },
   ]
 }
