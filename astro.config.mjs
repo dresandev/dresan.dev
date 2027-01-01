@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig, envField } from "astro/config"
+import { defineConfig } from "astro/config"
 import vercel from "@astrojs/vercel"
 import sitemap from "@astrojs/sitemap"
 
@@ -29,12 +29,6 @@ export default defineConfig({
     locales: ["es", "en"],
     routing: {
       prefixDefaultLocale: true,
-    },
-  },
-  env: {
-    schema: {
-      HOST_URL: envField.string({ context: "client", access: "public" }),
-      FORM_ID: envField.string({ context: "client", access: "public" }),
     },
   },
 })

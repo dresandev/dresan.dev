@@ -1,90 +1,158 @@
 ---
 import Analytics from "@vercel/analytics/astro"
-import { HOST_URL } from "astro:env/client"
+import { SITE_URL } from "@/constants/urls"
 import { getAlternateCanonicalLinks } from "@/helpers/get-alternate-canonical-links"
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/ui"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+import SplashScreen from "@/components/splash-screen.astro"
+import BgGrid from "@/components/bg-grid.astro"
+import CustomScrollbar from "@/components/custom-scrollbar.astro"
 import Header from "@/components/header.astro"
-import MoonMask from "@/components/icons/moon-mask.astro"
-import Modals from "@/components/modals.astro"
-import Footer from "@/components/footer.astro"
+import StatusBar from "@/components/status-bar.astro"
 import "@/styles/reset.css"
 import "@/styles/fonts.css"
 import "@/styles/globals.css"
-import "@/styles/tippy.css"
 
 interface Props {
   title: string
   description?: string
   canonical?: string
-  vh?: boolean
+  /** Solo el contenido: sin splash, cabecera, rejilla ni barra de estado */
+  bare?: boolean
 }
 
-const { title, description, canonical, vh = false } = Astro.props
+const HOST_URL = Astro.site?.origin || SITE_URL
+const OG_IMAGE_URL = `${HOST_URL}/og.png`
 
-const locale = Astro.currentLocale
+const OG_LOCALES: Record<Locale, string> = {
+  es: "es_CO",
+  en: "en_US",
+}
+
+const { title, description, canonical, bare = false } = Astro.props
+
+const locale = (Astro.currentLocale ?? DEFAULT_LOCALE) as Locale
+const t = useTranslations(getLangFromUrl(Astro.url))
+const ogImageAlt = t("seo.og.alt")
+const ogLocale = OG_LOCALES[locale]
+const ogAlternateLocales = Object.values(OG_LOCALES).filter((l) => l !== ogLocale)
 ---
 
 <!doctype html>
-<html lang={locale}>
+<html lang={locale} data-scroll-locked={bare ? undefined : ""}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("theme")
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t
+      } catch {}
+    </script>
     <title>{title}</title>
 
-    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <meta name="description" content={description} />
 
-    {
-      canonical && (
-        <>
-          <link rel="canonical" href={canonical} />
-          {getAlternateCanonicalLinks(canonical).map(({ href, hreflang }) => (
-            <link rel="alternate" hreflang={hreflang} href={href} />
-          ))}
-        </>
-      )
-    }
+    {canonical && (
+      <>
+        <link rel="canonical" href={canonical} />
+        {getAlternateCanonicalLinks(canonical, HOST_URL).map(({ href, hreflang }) => (
+          <link rel="alternate" hreflang={hreflang} href={href} />
+        ))}
+      </>
+    )}
 
     <link
       rel="preload"
-      href="/fonts/geist-vf.ttf"
+      href="/fonts/tiktok-sans-vf.woff2"
       as="font"
-      type="font/ttf"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href="/fonts/geist-mono-vf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href="/fonts/tronica-mono-regular.woff2"
+      as="font"
+      type="font/woff2"
       crossorigin="anonymous"
     />
 
+    <slot name="head-preload" />
+
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <meta property="og:url" content={HOST_URL} />
+    <meta property="og:url" content={canonical ?? new URL(Astro.url.pathname, HOST_URL).href} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={title} />
-    <meta name="og:image" content=`${HOST_URL}/og.png` />
+    <meta property="og:site_name" content="Dresan" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content={OG_IMAGE_URL} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="es_CO" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta property="og:locale" content={ogLocale} />
+    {ogAlternateLocales.map((l) => (
+      <meta property="og:locale:alternate" content={l} />
+    ))}
 
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content=`${HOST_URL}/og.png` />
+    <meta name="twitter:image" content={OG_IMAGE_URL} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@dresan_dev" />
 
-    <script is:inline src="/scripts/theme.js"></script>
     <Analytics />
   </head>
-  <body class:list={[{ vh }]}>
-    <MoonMask />
-    <Header />
+  <body>
+    {!bare && (
+      <>
+        <SplashScreen
+          loadMs={1500}
+          fadeMs={300}
+          outMs={450}
+          ease="linear"
+          exit="contract"
+          cell={16}
+          shape="square"
+          jitter={0}
+          band={4}
+          sides="all"
+          circ={100}
+          round={35}
+          grow="pixel"
+          growAmt={50}
+        />
+        <CustomScrollbar />
+        <Header />
+      </>
+    )}
     <main>
       <slot />
     </main>
-    <Footer />
-    <Modals />
+    {!bare && (
+      <>
+        <BgGrid />
+        <StatusBar />
+        <script>
+          import { getLenis } from "@/lib/smooth-scroll"
+
+          getLenis()
+        </script>
+      </>
+    )}
   </body>
 </html>
-
-<script src="@/scripts"></script>

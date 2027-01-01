@@ -1,12 +1,14 @@
 ---
-import { HOST_URL } from "astro:env/client"
 import { SUPPORTED_LOCALES } from "@/i18n/ui"
 import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+import { APP_ROUTE } from "@/constants/app-routes"
+import { createCanonical } from "@/helpers/get-canonical"
 import Layout from "@/layouts/layout.astro"
-import HeroSection from "@/sections/hero-section.astro"
-import ProjectsSection from "@/sections/projects-section.astro"
-import AboutMeSection from "@/sections/about-me-section.astro"
-import ContactSection from "@/sections/contact-section.astro"
+import Hero from "@/sections/hero.astro"
+import About from "@/sections/about.astro"
+import Projects from "@/sections/projects.astro"
+import Warp from "@/sections/warp.astro"
+import Footer from "@/components/footer.astro"
 
 export const prerender = true
 
@@ -21,12 +23,20 @@ const t = useTranslations(locale)
 
 const title = t("seo.home.title")
 const description = t("seo.home.description")
-const canonical = `${HOST_URL}/${locale}/`
+const canonical = createCanonical(APP_ROUTE.home.path, locale, Astro.site)
 ---
 
 <Layout title={title} description={description} canonical={canonical}>
-  <HeroSection />
-  <ProjectsSection />
-  <AboutMeSection />
-  <ContactSection />
+  <link
+    slot="head-preload"
+    rel="preload"
+    href="/models/dresan.glb"
+    as="fetch"
+    crossorigin="anonymous"
+  />
+  <Hero />
+  <About />
+  <Projects />
+  <Warp />
+  <Footer />
 </Layout>
