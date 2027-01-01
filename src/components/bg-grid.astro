@@ -1,0 +1,151 @@
+---
+type Props = {
+  cols?: number
+  colsMobile?: number
+  mobileBreakpoint?: number
+  rows?: number
+  bleed?: number
+  cross?: number
+  gap?: number
+  stroke?: number
+  lineOpacity?: number
+  crossOpacity?: number
+  class?: string
+}
+
+const {
+  cols = 3,
+  colsMobile = 2,
+  mobileBreakpoint = 1200,
+  rows = 3,
+  bleed = 0.09,
+  cross = 6,
+  gap = 6,
+  stroke = 1,
+  lineOpacity = 0.1,
+  crossOpacity = 0.3,
+  class: className,
+} = Astro.props
+
+const config = { cols, colsMobile, mobileBreakpoint, rows, bleed, cross, gap, stroke }
+---
+
+<svg
+  class:list={["bg-grid", className]}
+  data-bg-grid
+  data-config={JSON.stringify(config)}
+  aria-hidden="true"
+  focusable="false"
+>
+  <path class="bg-grid__lines" stroke-opacity={lineOpacity}></path>
+  <path class="bg-grid__crosses" stroke-opacity={crossOpacity}></path>
+</svg>
+
+<style>
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100lvh;
+    pointer-events: none;
+    mix-blend-mode: difference;
+  }
+
+  .bg-grid path {
+    fill: none;
+    stroke: hsl(204 40% 79%);
+    shape-rendering: crispEdges;
+  }
+</style>
+
+<script>
+  type GridConfig = {
+    cols: number
+    colsMobile: number
+    mobileBreakpoint: number
+    rows: number
+    bleed: number
+    cross: number
+    gap: number
+    stroke: number
+  }
+
+  const draw = (svg: SVGSVGElement) => {
+    const { colsMobile, mobileBreakpoint, rows, bleed, cross, gap, stroke, ...rest } = JSON.parse(
+      svg.dataset.config ?? "{}",
+    ) as GridConfig
+    const lines = svg.querySelector<SVGPathElement>(".bg-grid__lines")
+    const crosses = svg.querySelector<SVGPathElement>(".bg-grid__crosses")
+    if (!lines || !crosses) return
+
+    const { width: w, height: h } = svg.getBoundingClientRect()
+
+    const cols = w < mobileBreakpoint ? colsMobile : rest.cols
+    const dpr = window.devicePixelRatio || 1
+
+    const sw = Math.max(1, Math.round(stroke * dpr))
+    const offset = sw % 2 ? 0.5 : 0
+    const snap = (v: number) => (Math.round(v * dpr) + offset) / dpr
+
+    const colW = w / (cols + bleed * 2)
+    const xs = Array.from({ length: cols + 1 }, (_, i) => snap((bleed + i) * colW))
+
+    const ys = Array.from({ length: rows - 1 }, (_, i) => snap(((i + 1) * h) / rows))
+
+    // La barra de scroll personalizada se coloca en el recuadro derecho de la fila central.
+    const rootStyle = document.documentElement.style
+    rootStyle.setProperty("--bg-grid-edge-width", `${w - xs[cols]}px`)
+    rootStyle.setProperty("--bg-grid-row-height", `${h / rows}px`)
+
+    const m = cross + gap
+    let dLines = ""
+    let dCrosses = ""
+
+    for (const x of xs) {
+      let from = 0
+      for (const y of ys) {
+        dLines += `M${x} ${from}V${y - m}`
+        from = y + m
+      }
+      dLines += `M${x} ${from}V${h}`
+    }
+
+    for (const y of ys) {
+      let from = 0
+      for (const x of xs) {
+        dLines += `M${from} ${y}H${x - m}`
+        from = x + m
+      }
+      dLines += `M${from} ${y}H${w}`
+    }
+
+    for (const x of xs) {
+      for (const y of ys) {
+        dCrosses += `M${x - cross} ${y}H${x + cross}M${x} ${y - cross}V${y + cross}`
+      }
+    }
+
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`)
+    lines.setAttribute("d", dLines)
+    crosses.setAttribute("d", dCrosses)
+    for (const p of [lines, crosses]) p.setAttribute("stroke-width", String(sw / dpr))
+  }
+
+  const grids = document.querySelectorAll<SVGSVGElement>("[data-bg-grid]")
+  const ro = new ResizeObserver((entries) => {
+    for (const entry of entries) draw(entry.target as SVGSVGElement)
+  })
+  grids.forEach((svg) => ro.observe(svg))
+
+  const watchDpr = () => {
+    matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+      "change",
+      () => {
+        grids.forEach(draw)
+        watchDpr()
+      },
+      { once: true },
+    )
+  }
+  watchDpr()
+</script>

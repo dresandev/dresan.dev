@@ -1,0 +1,154 @@
+<div class="custom-scrollbar" data-custom-scrollbar aria-hidden="true">
+  <div class="custom-scrollbar__track" data-custom-scrollbar-track>
+    <div class="custom-scrollbar__thumb" data-custom-scrollbar-thumb></div>
+  </div>
+</div>
+
+<style>
+  .custom-scrollbar {
+    position: fixed;
+    inset-block-start: var(--bg-grid-row-height);
+    inset-inline-end: 0;
+    z-index: calc(var(--splash-screen-z-index) / 2);
+    display: grid;
+    place-items: center;
+    inline-size: var(--bg-grid-edge-width);
+    block-size: var(--bg-grid-row-height);
+  }
+
+  .custom-scrollbar__track {
+    position: relative;
+    inline-size: 8px;
+    block-size: 20vh;
+    border-radius: 999px;
+    background: hsl(var(--color-scrollbar) / 0.1);
+    touch-action: none;
+    user-select: none;
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+
+  .custom-scrollbar:is([data-visible], [data-dragging], :hover) .custom-scrollbar__track {
+    opacity: 1;
+  }
+
+  .custom-scrollbar[hidden] {
+    display: none;
+  }
+
+  .custom-scrollbar__thumb {
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    inline-size: 100%;
+    block-size: var(--thumb-h, 40px);
+    border-radius: inherit;
+    background: hsl(var(--color-scrollbar) / 0.55);
+    transform: translateY(var(--thumb-y, 0px));
+    cursor: grab;
+    transition: background-color 150ms ease;
+  }
+
+  .custom-scrollbar__thumb:hover,
+  .custom-scrollbar[data-dragging] .custom-scrollbar__thumb {
+    background: hsl(var(--color-scrollbar) / 0.8);
+  }
+
+  .custom-scrollbar[data-dragging] .custom-scrollbar__thumb {
+    cursor: grabbing;
+  }
+
+  @media (hover: none) {
+    .custom-scrollbar {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { onScroll, scrollToY } from "@/lib/smooth-scroll"
+
+  const MIN_THUMB = 32
+  const HIDE_DELAY_MS = 2000
+
+  function init(scrollbar: HTMLElement) {
+    const track = scrollbar.querySelector<HTMLElement>("[data-custom-scrollbar-track]")
+    const thumb = scrollbar.querySelector<HTMLElement>("[data-custom-scrollbar-thumb]")
+    if (!track || !thumb) return
+
+    const root = document.documentElement
+    let thumbH = 0
+    let maxThumbY = 0
+    let maxScroll = 0
+
+    const measure = () => {
+      maxScroll = Math.max(0, root.scrollHeight - window.innerHeight)
+      scrollbar.hidden = maxScroll <= 0
+      const trackH = track.clientHeight
+      thumbH = Math.max(MIN_THUMB, (trackH * window.innerHeight) / root.scrollHeight)
+      maxThumbY = Math.max(0, trackH - thumbH)
+      track.style.setProperty("--thumb-h", `${thumbH}px`)
+      update()
+    }
+
+    // Lenis emite el scroll ya dentro de su requestAnimationFrame: se pinta directamente.
+    const update = () => {
+      const progress = maxScroll > 0 ? window.scrollY / maxScroll : 0
+      const y = Math.min(Math.max(progress, 0), 1) * maxThumbY
+      track.style.setProperty("--thumb-y", `${y}px`)
+    }
+
+    // Arrastre: salto inmediato (el thumb va pegado al puntero). Clic en el track: desplazamiento suave.
+    const scrollToThumbY = (y: number, immediate = true) => {
+      const progress = maxThumbY > 0 ? Math.min(Math.max(y, 0), maxThumbY) / maxThumbY : 0
+      scrollToY(progress * maxScroll, immediate)
+    }
+
+    let hideTimer = 0
+    const showTemporarily = () => {
+      scrollbar.setAttribute("data-visible", "")
+      clearTimeout(hideTimer)
+      hideTimer = window.setTimeout(() => scrollbar.removeAttribute("data-visible"), HIDE_DELAY_MS)
+    }
+
+    let dragOffset = 0
+    thumb.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      dragOffset = e.clientY - thumb.getBoundingClientRect().top
+      thumb.setPointerCapture(e.pointerId)
+      scrollbar.setAttribute("data-dragging", "")
+    })
+    thumb.addEventListener("pointermove", (e) => {
+      if (!thumb.hasPointerCapture(e.pointerId)) return
+      scrollToThumbY(e.clientY - track.getBoundingClientRect().top - dragOffset)
+    })
+    const endDrag = (e: PointerEvent) => {
+      if (thumb.hasPointerCapture(e.pointerId)) thumb.releasePointerCapture(e.pointerId)
+      scrollbar.removeAttribute("data-dragging")
+      showTemporarily()
+    }
+    thumb.addEventListener("pointerup", endDrag)
+    thumb.addEventListener("pointercancel", endDrag)
+
+    track.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target !== track) return
+      scrollToThumbY(e.clientY - track.getBoundingClientRect().top - thumbH / 2, false)
+    })
+
+    onScroll(() => {
+      update()
+      showTemporarily()
+    })
+    scrollbar.addEventListener("pointerleave", showTemporarily)
+    // Visible ya bajo el splash; la cuenta para ocultarse empieza cuando este termina.
+    scrollbar.setAttribute("data-visible", "")
+    window.addEventListener("splash:done", showTemporarily, { once: true })
+    window.addEventListener("resize", measure)
+    new ResizeObserver(measure).observe(document.body)
+    measure()
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-custom-scrollbar]").forEach(init)
+</script>

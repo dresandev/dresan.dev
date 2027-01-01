@@ -1,0 +1,228 @@
+---
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+import Avatar from "@/components/ui/avatar.astro"
+
+export interface SplashScreenConfig {
+  /** Tiempo mínimo de carga antes de completar la barra (ms) */
+  loadMs: number
+  /** Desvanecido del avatar y la barra (ms) */
+  fadeMs: number
+  /** Salida del fondo (ms) */
+  outMs: number
+  ease: "linear" | "in" | "out" | "inout"
+  /** contract: se abre en el centro y vuelve a los lados | expand: se va por el centro */
+  exit: "contract" | "expand"
+  /** Lado de la celda (px) */
+  cell: number
+  shape: "square" | "circle" | "diamond"
+  /** 0-100: desorden del frente */
+  jitter: number
+  /** Ancho del degradado, en celdas */
+  band: number
+  /** all: 4 lados | x: laterales | y: arriba y abajo */
+  sides: "all" | "x" | "y"
+  /** 0-100: forma de la abertura, de rectángulo (0) a círculo (100); solo con 4 lados */
+  circ: number
+  /** 0-100: redondeo de las esquinas del frente; solo con 4 lados */
+  round: number
+  /** none | pixel: cada figura se hincha o encoge | grid: zoom de toda la rejilla */
+  grow: "none" | "pixel" | "grid"
+  /** 0-100: intensidad del crecimiento */
+  growAmt: number
+  /** Si hay hero 3D, la carga espera a que esté listo hasta este tiempo total como máximo (ms) */
+  maxWaitMs: number
+}
+
+type Props = Partial<SplashScreenConfig>
+
+const DEFAULTS: SplashScreenConfig = {
+  loadMs: 1500,
+  fadeMs: 300,
+  outMs: 450,
+  ease: "linear",
+  exit: "contract",
+  cell: 16,
+  shape: "square",
+  jitter: 0,
+  band: 4,
+  sides: "all",
+  circ: 0,
+  round: 35,
+  grow: "pixel",
+  growAmt: 50,
+  maxWaitMs: 6000,
+}
+
+const t = useTranslations(getLangFromUrl(Astro.url))
+const config: SplashScreenConfig = { ...DEFAULTS, ...Astro.props }
+---
+
+<div
+  class="splash-screen"
+  data-splash-screen
+  data-config={JSON.stringify(config)}
+  role="status"
+  aria-label={t("splash.loading")}
+>
+  <div class="splash-screen__content" data-splash-content>
+    <Avatar id="splash-screen-avatar" class="splash-screen__avatar" />
+    <div class="splash-screen__bar">
+      <div class="splash-screen__bar-fill" data-splash-bar></div>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <style>
+    .splash-screen {
+      display: none !important;
+    }
+
+    [data-scroll-locked] {
+      overflow: auto !important;
+      overscroll-behavior: auto !important;
+    }
+  </style>
+</noscript>
+
+<style>
+  .splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: var(--splash-screen-z-index);
+    display: grid;
+    place-items: center;
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+  }
+
+  .splash-screen__content {
+    display: grid;
+    justify-items: center;
+    gap: 2rem;
+  }
+
+  .splash-screen__avatar {
+    inline-size: clamp(7.5rem, 6.9rem + 2.6vi, 10rem);
+    animation: avatar-appear 600ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  }
+
+  @keyframes avatar-appear {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .splash-screen__avatar {
+      animation: none;
+    }
+  }
+
+  .splash-screen__bar {
+    inline-size: clamp(8.5rem, 7.75rem + 3.2vi, 11.5rem);
+    block-size: 5px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  .splash-screen__bar-fill {
+    block-size: 100%;
+    border-radius: inherit;
+    background: currentColor;
+    transform: translateX(-100%);
+  }
+</style>
+
+<script>
+  import type { SplashScreenConfig } from "./splash-screen.astro"
+  import { AVATAR_GESTURES, createAvatarAnimator } from "@/lib/avatar-animator"
+  import { whenHero3DReady } from "@/lib/hero-3d/ready"
+  import { PixelReveal } from "@/lib/pixel-reveal"
+
+  const COMPLETE_MS = 250
+  const COMPLETE_HOLD_MS = 200
+  const AVATAR_MORPH_INTERVAL_MS = 650
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  // El <html> nace con [data-scroll-locked] (ver layout) para bloquear el scroll mientras se ve el splash.
+  const unlockScroll = () => document.documentElement.removeAttribute("data-scroll-locked")
+
+  /** Cambia de forma con un parpadeo a intervalos regulares; devuelve la función que lo detiene. */
+  const animateAvatar = (el: HTMLElement) => {
+    const avatar = el.querySelector<SVGSVGElement>("[data-avatar]")
+    const animator = avatar && createAvatarAnimator(avatar)
+    if (!animator) return () => {}
+
+    const { duration, pose } = AVATAR_GESTURES.blink
+    const interval = setInterval(() => {
+      animator.moveTo(pose)
+      animator.morphToRandomShape()
+      setTimeout(() => animator.moveTo(), duration)
+    }, AVATAR_MORPH_INTERVAL_MS)
+    return () => clearInterval(interval)
+  }
+
+  async function run(el: HTMLElement) {
+    const cfg = JSON.parse(el.dataset.config ?? "{}") as SplashScreenConfig
+    const content = el.querySelector<HTMLElement>("[data-splash-content]")
+    const bar = el.querySelector<HTMLElement>("[data-splash-bar]")
+    if (!content || !bar) return unlockScroll()
+
+    const stopAvatar = animateAvatar(el)
+
+    // Sin fotograma inicial: cada tramo continúa desde donde vaya la barra.
+    const fillBar = (progress: number, duration: number) =>
+      bar.animate(
+        { transform: `translateX(${(progress - 1) * 100}%)` },
+        { duration, easing: "ease-out", fill: "forwards" },
+      ).finished
+
+    // Arranca ya la espera del hero 3D para no perder el aviso si llega durante la animación.
+    let heroIsReady = false
+    const heroReady = whenHero3DReady().then(() => {
+      heroIsReady = true
+    })
+    fillBar(0.8, cfg.loadMs)
+    await wait(cfg.loadMs)
+
+    if (!heroIsReady) {
+      const remainingMs = Math.max(0, cfg.maxWaitMs - cfg.loadMs)
+      fillBar(0.95, remainingMs)
+      await Promise.race([heroReady, wait(remainingMs)])
+    }
+
+    await fillBar(1, COMPLETE_MS)
+    await wait(COMPLETE_HOLD_MS)
+
+    if (cfg.fadeMs > 0) {
+      content.animate(
+        [
+          { opacity: 1, transform: "scale(1)" },
+          { opacity: 0, transform: reduceMotion.matches ? "scale(1)" : "scale(0.9)" },
+        ],
+        { duration: cfg.fadeMs, easing: "ease-in", fill: "forwards" },
+      )
+    }
+    await wait(cfg.fadeMs + 60)
+    content.style.opacity = "0"
+    stopAvatar()
+
+    // El fondo arranca cubriendo todo y se retira por píxeles.
+    const exit = new PixelReveal({ host: el, cfg: { ...cfg, inMs: cfg.outMs } })
+    exit.jump(true)
+    await exit.setWant(false)
+    exit.destroy()
+    el.remove()
+    unlockScroll()
+    // Aviso para quien espere al splash (p. ej. la entrada de los stickers del hero 3D).
+    document.documentElement.setAttribute("data-splash-done", "")
+    window.dispatchEvent(new Event("splash:done"))
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-splash-screen]").forEach(run)
+</script>

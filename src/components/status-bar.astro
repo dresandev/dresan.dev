@@ -1,0 +1,277 @@
+---
+import Avatar from "@/components/ui/avatar.astro"
+import TextEncrypt from "@/components/ui/text-encrypt.astro"
+import type { TextEncryptOptions } from "@/lib/text-encrypt"
+
+const textAnimationProps = {
+  from: "var(--color-text-primary)",
+  to: "var(--color-text-primary)",
+  scrambleDuration: 400,
+  stagger: 80,
+} satisfies TextEncryptOptions
+---
+
+<footer class="status-bar" data-status-bar>
+  <TextEncrypt as="span" text="00:00 GMT-5" data-clock {...textAnimationProps} />
+
+  <p class="status-bar__pointer" aria-hidden="true">
+    <TextEncrypt as="span" text="X" {...textAnimationProps} />
+    &nbsp;
+    <TextEncrypt as="span" text="0000" data-pointer-x {...textAnimationProps} />
+    &nbsp;
+    <TextEncrypt as="span" text="· Y" {...textAnimationProps} />
+    &nbsp;
+    <TextEncrypt as="span" text="0000" data-pointer-y {...textAnimationProps} />
+  </p>
+
+  <div class="status-bar__mascot">
+    <Avatar id="status-bar-avatar" class="status-bar__avatar" />
+    <span class="status-bar__kaomoji" aria-hidden="true">
+      ฅʕ´•ᴥ•`ʔฅ
+    </span>
+  </div>
+
+  <svg class="status-bar__progress" viewBox="0 0 28 28" aria-hidden="true" data-scroll-progress>
+    <circle class="status-bar__progress-track" cx="14" cy="14" r="12"></circle>
+    <circle class="status-bar__progress-value" cx="14" cy="14" r="12" pathLength="1"></circle>
+  </svg>
+</footer>
+
+<style>
+  .status-bar {
+    position: fixed;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: calc(var(--splash-screen-z-index) / 2 - 1);
+    block-size: var(--header-block-size);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-inline: var(--page-padding-inline);
+    font-family: var(--font-mono-secondary);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .status-bar__pointer {
+    position: absolute;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+  }
+
+  .status-bar__mascot {
+    display: grid;
+    align-items: center;
+    justify-items: end;
+  }
+
+  .status-bar__mascot > * {
+    grid-area: 1 / 1;
+    transition: scale 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .status-bar__avatar {
+    inline-size: 52px;
+    block-size: 52px;
+  }
+
+  .status-bar__kaomoji {
+    scale: 0;
+    white-space: nowrap;
+  }
+
+  :global(:root[data-avatar-in-footer]) .status-bar__avatar {
+    scale: 0;
+  }
+
+  :global(:root[data-avatar-in-footer]) .status-bar__kaomoji {
+    scale: 1;
+  }
+
+  .status-bar__progress {
+    --progress-transition: 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+    --size: 24px;
+    display: none;
+    inline-size: var(--size);
+    block-size: var(--size);
+    rotate: -90deg;
+    scale: 0.8;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition: scale var(--progress-transition);
+  }
+
+  .status-bar__progress[data-scrolled] {
+    scale: 1;
+  }
+
+  .status-bar__progress-track {
+    opacity: 0.2;
+  }
+
+  .status-bar__progress-value {
+    --rest-fill: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1px * (1 - var(--scroll-progress)) * (1 - var(--rest-fill)));
+    transition: --rest-fill var(--progress-transition);
+    animation: track-scroll linear both;
+  }
+
+  .status-bar__progress[data-scrolled] .status-bar__progress-value {
+    --rest-fill: 0;
+  }
+
+  @property --scroll-progress {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
+
+  /* Arriba del todo el anillo se ve lleno: 1 lo llena y 0 deja solo el progreso del scroll. */
+  @property --rest-fill {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+  }
+
+  @keyframes track-scroll {
+    from {
+      --scroll-progress: 0;
+    }
+    to {
+      --scroll-progress: 1;
+    }
+  }
+
+  /* Sustituye a la barra de scroll, que se oculta en táctil. Sin soporte se queda el avatar. */
+  @supports (animation-timeline: scroll()) {
+    @media (hover: none) {
+      .status-bar__mascot {
+        display: none;
+      }
+
+      .status-bar__progress {
+        display: block;
+      }
+
+      /* Fuera de la regla de `animation`: el minificador las uniría en un shorthand inválido. */
+      .status-bar__progress-value {
+        animation-timeline: scroll(root);
+      }
+    }
+  }
+
+  @media not ((hover: hover) and (pointer: fine)) {
+    .status-bar__pointer {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-bar__mascot > *,
+    .status-bar__progress,
+    .status-bar__progress-value {
+      transition-duration: 0s;
+    }
+  }
+</style>
+
+<script>
+  import { AVATAR_GESTURES, createAvatarAnimator } from "@/lib/avatar-animator"
+  import { onScroll } from "@/lib/smooth-scroll"
+  import { getTextEncrypt } from "@/lib/text-encrypt"
+
+  const SCROLLED_THRESHOLD = 8
+
+  const bar = document.querySelector<HTMLElement>("[data-status-bar]")
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)")
+
+  const startClock = (bar: HTMLElement) => {
+    const clock = bar.querySelector<HTMLElement>("[data-clock]")
+    if (!clock) return
+
+    const clockText = getTextEncrypt(clock)
+    const timeFormat = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "America/Bogota",
+      timeZoneName: "shortOffset",
+    })
+    const update = () => clockText.setText(timeFormat.format(new Date()))
+
+    update()
+    setInterval(update, 1000)
+  }
+
+  const trackPointer = (bar: HTMLElement) => {
+    const x = bar.querySelector<HTMLElement>("[data-pointer-x]")
+    const y = bar.querySelector<HTMLElement>("[data-pointer-y]")
+    if (!x || !y) return
+
+    const pad = (n: number) => String(Math.round(n)).padStart(4, "0")
+    let frame = 0
+    let last = { x: 0, y: 0 }
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        last = { x: e.clientX, y: e.clientY }
+        if (frame) return
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          x.textContent = pad(last.x)
+          y.textContent = pad(last.y)
+        })
+      },
+      { passive: true },
+    )
+  }
+
+  const { blink, ...expressiveGestures } = AVATAR_GESTURES
+  const gestures = Object.values(expressiveGestures)
+
+  const animateAvatar = (bar: HTMLElement) => {
+    const avatar = bar.querySelector<SVGSVGElement>("[data-avatar]")
+    const animator = avatar?.checkVisibility() && createAvatarAnimator(avatar)
+    if (!animator) return
+
+    const scheduleNextGesture = () => {
+      setTimeout(
+        () => {
+          const { duration, pose } =
+            Math.random() < 0.4 ? blink : gestures[Math.floor(Math.random() * gestures.length)]
+          animator.moveTo(pose)
+          animator.morphToRandomShape()
+          setTimeout(() => {
+            animator.moveTo()
+            scheduleNextGesture()
+          }, duration)
+        },
+        2500 + Math.random() * 3000,
+      )
+    }
+
+    scheduleNextGesture()
+  }
+
+  const trackScrolled = (bar: HTMLElement) => {
+    const progress = bar.querySelector<SVGSVGElement>("[data-scroll-progress]")
+    if (!progress) return
+
+    const update = () =>
+      progress.toggleAttribute("data-scrolled", window.scrollY > SCROLLED_THRESHOLD)
+
+    update()
+    onScroll(update)
+  }
+
+  if (bar) {
+    startClock(bar)
+    trackScrolled(bar)
+    animateAvatar(bar)
+    if (finePointer.matches) trackPointer(bar)
+  }
+</script>
