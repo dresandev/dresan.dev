@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "astro": {
+      "commit": "cb4839f3794189ebf35c55d3ba5d3876dff7acf0",
+      "computedHash": "125dee2aaf517f986de72356842011af0b1641a13bf8c71f226dee2e41c38fe6",
+      "skillPath": "skills/astro/SKILL.md",
+      "source": "astrolicious/agent-skills",
+      "sourceType": "github"
+    },
+    "modern-web-guidance": {
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

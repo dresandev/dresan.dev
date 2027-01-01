@@ -23,3 +23,9 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# skills restored from skills-lock.json
+.agents/skills/
+
+# local link to .agents/skills
+.claude/skills
