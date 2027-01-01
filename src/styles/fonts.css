@@ -1,6 +1,20 @@
 @font-face {
-  font-family: "Geist";
+  font-family: "Geist Mono";
   font-display: swap;
-  src: url("/fonts/geist-vf.ttf") format("truetype");
-  font-weight: 100 900;
+  src: url("/fonts/geist-mono-vf.woff2") format("woff2");
+  font-weight: 400 700;
+}
+
+@font-face {
+  font-family: "Tronica Mono";
+  font-display: swap;
+  src: url("/fonts/tronica-mono-regular.woff2") format("woff2");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "TikTok Sans";
+  font-display: swap;
+  src: url("/fonts/tiktok-sans-vf.woff2") format("woff2");
+  font-weight: 400 700;
 }

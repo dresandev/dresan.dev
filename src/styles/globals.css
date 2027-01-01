@@ -1,111 +1,85 @@
 :root {
-  --ease-elastic-out-3: cubic-bezier(0.5, 1.25, 0.75, 1.25);
-  --ease-elastic-3: var(--ease-elastic-out-3);
-  --ease-elastic-out-4: cubic-bezier(0.5, 1.5, 0.75, 1.25);
-  --ease-elastic-4: var(--ease-elastic-out-4);
-  --ease-3: cubic-bezier(0.25, 0, 0.3, 1);
-  --ease-out-5: cubic-bezier(0, 0, 0, 1);
-  --header-block-size: 64px;
-  --footer-block-size: 100px;
-  --space-inline: 24px;
-  --space-block: 32px;
-  --max-inline-size: 1400px;
-  --theme-transition-duration: 150ms;
-  --safe-space: 5px;
-  --primary-font: Geist, Arial;
+  --font-mono-primary: "Geist Mono";
+  --font-mono-secondary: "Tronica Mono";
+  --font-sans-primary: "TikTok Sans";
 
-  font-size: 16px;
-  scroll-behavior: smooth;
-  scrollbar-gutter: stable;
-  scrollbar-color: var(--color-text) var(--color-background);
-}
+  --header-block-size: clamp(4.375rem, 3.981rem + 1.683vi, 6rem);
+  --page-padding-inline: clamp(1.5rem, 0.893rem + 2.589vi, 4rem);
+  --splash-screen-z-index: 20;
+  --safe-space: 8px;
 
-[data-theme="light"] {
-  --color-primary-hsl: 212 100% 48%;
-  --color-background-hsl: 0 0% 99%;
-  --color-text-hsl: 0 0% 1%;
-  --color-stroke-hsl: 0 3% 84%;
-  --color-card-background-secondary-hsl: 0 2% 88%;
-
-  --color-primary: hsl(212 100% 48%);
-  --color-text: hsl(0 0% 1%);
-  --color-text-secondary: hsl(0 0% 40%);
-  --color-background: hsl(0 0% 99%);
-  --color-themed-background: hsl(0 0% 99%);
-  --color-background-secondary: hsl(0 10% 98%);
-  --color-stroke: hsl(0 2% 76%);
-  --color-themed-stroke: hsla(0 0 0 / 0.14);
-  --color-card-background: hsl(0 0% 94%);
-  --color-card-background-secondary: hsl(0 2% 88%);
-  --color-hover-card-background-secondary: hsl(0 2% 80%);
-
-  --text-gradient: linear-gradient(180deg, hsl(0 0% 33%), hsl(0 0% 0%));
-
+  --color-accent: hsl(80.5 100% 50%);
+  --color-background-primary: hsl(51 47% 97% / 0.9);
+  --color-background-secondary: hsl(45 19% 91.8%);
+  --color-text-primary: hsl(243.5 100% 3.3%);
+  --color-text-secondary: hsl(120 2.4% 16.5%);
+  --color-outline: hsl(0 0% 0%);
+  --color-footer-glow: hsl(203.9 82.1% 53.9%);
+  --color-scrollbar: 0 0% 4.7%;
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  --color-primary-hsl: 212 100% 48%;
-  --color-background-hsl: 0 0% 2%;
-  --color-text-hsl: 0 0% 93%;
-  --color-stroke-hsl: 0 0% 12%;
-  --color-card-background-secondary-hsl: 0 1% 15%;
-
-  --color-primary: hsl(212 100% 48%);
-  --color-text: hsl(0 0% 93%);
-  --color-text-secondary: hsl(0 0% 62%);
-  --color-background: hsl(0 0% 2%);
-  --color-themed-background: hsl(0 0% 4%);
-  --color-background-secondary: hsl(0 0% 6%);
-  --color-stroke: hsl(0 0% 12%);
-  --color-themed-stroke: hsl(0 0% 100% / 0.14);
-  --color-card-background: hsl(0 0% 7%);
-  --color-card-background-secondary: hsl(0 1% 15%);
-  --color-hover-card-background-secondary: hsl(0, 0%, 24%);
-
-  --text-gradient: linear-gradient(180deg, hsl(0 0% 100%), hsl(0 0% 68%));
-
+:root[data-theme="dark"] {
+  --color-accent: hsl(86 100% 65.1%);
+  --color-background-primary: hsl(221 40% 6% / 0.9);
+  --color-background-secondary: hsl(180 2.2% 8.8%);
+  --color-text-primary: hsl(220 19.4% 87.8%);
+  --color-text-secondary: hsl(120 4% 90.2%);
+  --color-outline: hsl(0 0% 100%);
+  --color-footer-glow: hsl(224.3 100% 56.5%);
+  --color-scrollbar: 0 0% 94%;
   color-scheme: dark;
 }
 
-::selection {
-  background-color: var(--color-primary);
-  color: hsl(0 0% 100%);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-accent: hsl(86 100% 65.1%);
+    --color-background-primary: hsl(221 40% 6% / 0.9);
+    --color-background-secondary: hsl(180 2.2% 8.8%);
+    --color-text-primary: hsl(220 19.4% 87.8%);
+    --color-text-secondary: hsl(120 4% 90.2%);
+    --color-outline: hsl(0 0% 100%);
+    --color-footer-glow: hsl(224.3 100% 56.5%);
+    --color-scrollbar: 0 0% 94%;
+    color-scheme: dark;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid hsl(210 100% 66%);
-  outline-offset: 2px;
+:root[data-dark-backdrop] :is([data-header]:not([data-menu-covered]), [data-status-bar]) {
+  --color-text-primary: hsl(222.9 17.9% 84.7%);
+  color: var(--color-text-primary);
 }
 
-body {
-  font-family: var(--primary-font);
-  text-rendering: optimizeSpeed;
-  accent-color: var(--color-primary);
-  color: var(--color-text);
-  background-color: var(--color-background);
-  transition:
-    color var(--theme-transition-duration),
-    background-color var(--theme-transition-duration);
+:root[data-dark-backdrop] [data-custom-scrollbar] {
+  --color-scrollbar: 0 0% 94%;
 }
 
-body.vh {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 100svh;
+* {
+  scrollbar-width: none;
 }
 
-body.vh > main {
-  flex: 1;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  padding-block: 32px;
+/* Safari < 18.2 no soporta scrollbar-width. */
+::-webkit-scrollbar {
+  display: none;
 }
 
-button,
-a {
-  border-radius: 1px;
+:where(a, button):is(:focus-visible, :hover) {
+  outline: none;
+}
+
+.action-outline {
+  outline: 2px dotted transparent;
+  transition: outline-color 200ms;
+}
+
+@media (hover: hover) {
+  .action-outline:hover {
+    outline-color: var(--color-outline);
+  }
+}
+
+.action-outline:focus-visible {
+  outline-color: var(--color-outline);
 }
 
 [data-scroll-locked] {
@@ -113,13 +87,30 @@ a {
   overscroll-behavior: contain;
 }
 
-[data-add-scroll-margin="true"] {
-  scroll-margin-block-start: calc(var(--header-block-size) - 1px);
+::selection {
+  --opacity: 100%;
+  background-color: color-mix(var(--color-accent) var(--opacity), transparent);
+  color: hsl(243.5 100% 3.3%);
 }
 
-@media screen and (min-width: 768px) {
-  :root {
-    --space-inline: 32px;
-    --space-block: 100px;
-  }
+img::selection {
+  --opacity: 50%;
+}
+
+body {
+  background-color: var(--color-background-primary);
+  font-family: var(--font-sans-primary);
+  color: var(--color-text-primary);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
