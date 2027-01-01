@@ -1,0 +1,104 @@
+---
+import type { HTMLTag, Polymorphic } from "astro/types"
+import { TEXT_ENCRYPT_DEFAULTS, type TextEncryptOptions } from "@/lib/text-encrypt"
+
+type Props<Tag extends HTMLTag> = TextEncryptOptions &
+  Polymorphic<{
+    as: Tag
+    text: string
+  }>
+
+const {
+  as: Tag,
+  class: className,
+  text,
+  from = "currentColor",
+  to = "currentColor",
+  colorDuration = TEXT_ENCRYPT_DEFAULTS.colorDuration,
+  delay,
+  speed,
+  stagger,
+  scrambleDuration,
+  tick,
+  chars,
+  trigger,
+  ...props
+} = Astro.props
+
+// Solo se serializa lo que difiere de los valores por defecto; el resto lo completa el script.
+const config = { delay, speed, stagger, scrambleDuration, tick, chars, trigger }
+---
+
+<Tag
+  class:list={["text-encrypt", className]}
+  data-text-encrypt={JSON.stringify(config)}
+  style={{
+    "--te-from": from,
+    "--te-to": to,
+    "--te-color-duration": `${colorDuration}ms`,
+  }}
+  {...props}
+>
+  <span class="text-encrypt__sr">{text}</span>
+  <span class="text-encrypt__out" aria-hidden="true">
+    {text}
+  </span>
+</Tag>
+
+<style>
+  .text-encrypt__sr {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .text-encrypt__out :global(.te-word) {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .text-encrypt__out :global(.te-char) {
+    position: relative;
+    display: inline-block;
+    color: transparent;
+  }
+
+  .text-encrypt__out :global(.te-char::after) {
+    content: attr(data-glyph);
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    color: var(--te-from);
+  }
+
+  .text-encrypt__out :global(.te-char:is([data-state="done"], [data-state="settled"])) {
+    color: var(--te-to);
+  }
+
+  .text-encrypt__out :global(.te-char:is([data-state="done"], [data-state="settled"])::after) {
+    content: none;
+  }
+
+  /* Al resolverse, el carácter real entra en `from` y pasa a `to`. */
+  .text-encrypt__out :global(.te-char[data-state="done"]) {
+    animation: te-settle var(--te-color-duration) linear;
+  }
+
+  @keyframes te-settle {
+    from {
+      color: var(--te-from);
+    }
+    to {
+      color: var(--te-to);
+    }
+  }
+</style>
+
+<script>
+  import { initTextEncrypt } from "@/lib/text-encrypt"
+
+  initTextEncrypt()
+</script>
