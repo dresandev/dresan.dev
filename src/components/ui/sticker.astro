@@ -1,0 +1,87 @@
+---
+import type { HTMLAttributes } from "astro/types"
+import type { StickerOptions } from "@/lib/sticker"
+
+type Props = StickerOptions &
+  HTMLAttributes<"div"> & {
+    src: string
+    alt: string
+  }
+
+const {
+  class: className,
+  src,
+  alt,
+  direction,
+  portion,
+  angle,
+  curl,
+  perspective,
+  tilt,
+  duration,
+  delay,
+  easing,
+  fade,
+  backColor,
+  threshold,
+  repeat,
+  ...props
+} = Astro.props
+
+const config = {
+  direction,
+  portion,
+  angle,
+  curl,
+  perspective,
+  tilt,
+  duration,
+  delay,
+  easing,
+  fade,
+  backColor,
+  threshold,
+  repeat,
+}
+---
+
+<div class:list={["sticker", className]} data-sticker={JSON.stringify(config)} {...props}>
+  <img src={src} alt={alt} />
+  <canvas aria-hidden="true"></canvas>
+</div>
+
+<style>
+  .sticker {
+    position: relative;
+    overflow: hidden;
+  }
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .sticker:is([data-sticker-state="idle"], [data-sticker-state="playing"]) img {
+    visibility: hidden;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .sticker:not([data-sticker-state="playing"]) canvas {
+    display: none;
+  }
+</style>
+
+<script>
+  import { initStickers } from "@/lib/sticker"
+
+  initStickers()
+</script>

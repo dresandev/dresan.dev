@@ -1,0 +1,92 @@
+---
+const sparkles = [
+  { x: "-3%", y: "12%", size: "0.42em", delay: "-0.3s" },
+  { x: "17%", y: "10%", size: "0.26em", delay: "-1.1s" },
+  { x: "36%", y: "104%", size: "0.34em", delay: "-0.7s" },
+  { x: "58%", y: "11%", size: "0.38em", delay: "-1.5s" },
+  { x: "79%", y: "106%", size: "0.24em", delay: "-0.1s" },
+  { x: "102%", y: "6%", size: "0.48em", delay: "-0.9s" },
+]
+---
+
+<span class="sparkles" data-sparkles aria-hidden="true">
+  {sparkles.map(({ x, y, size, delay }) => (
+    <svg viewBox="0 0 24 24" style={{ "--x": x, "--y": y, "--size": size, "--delay": delay }}>
+      <path d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" />
+    </svg>
+  ))}
+</span>
+
+<style>
+  .sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  svg {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    inline-size: var(--size);
+    block-size: var(--size);
+    translate: -50% -50%;
+    fill: light-dark(hsl(198.6 88.7% 48.4%), hsl(328.6 85.5% 70.2%));
+  }
+
+  svg:nth-child(even) {
+    fill: light-dark(hsl(258.3 89.5% 66.3%), hsl(234.5 89.5% 73.9%));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sparkles {
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+    }
+
+    :global(:is(:hover, :focus-visible)) > .sparkles {
+      opacity: 1;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    svg {
+      animation: twinkle 1.8s ease-in-out var(--delay) infinite paused;
+    }
+
+    :global(:is(:hover, :focus-visible)) > .sparkles svg {
+      animation-play-state: running;
+    }
+  }
+
+  @media not ((hover: hover) and (pointer: fine)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sparkles[data-in-view] svg {
+        animation: twinkle 1.8s ease-in-out var(--delay) 2.5 forwards;
+      }
+    }
+  }
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      scale: 0;
+      rotate: 0deg;
+    }
+
+    50% {
+      scale: 1;
+      rotate: 90deg;
+    }
+  }
+</style>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      target.toggleAttribute("data-in-view", isIntersecting)
+    }
+  })
+
+  for (const sparkles of document.querySelectorAll("[data-sparkles]")) observer.observe(sparkles)
+</script>

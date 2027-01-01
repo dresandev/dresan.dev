@@ -1,0 +1,82 @@
+---
+import Sparkles from "@/components/ui/sparkles.astro"
+import Sticker from "@/components/ui/sticker.astro"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+
+const lang = getLangFromUrl(Astro.url)
+const t = useTranslations(lang)
+const cvUrl = `/files/Javier-Andres-Frontend-Developer-CV-${lang}.pdf`
+---
+
+<section class="about">
+  <Sticker class="photo" src="/images/dresan-profile.png" alt="" />
+  <div class="description">
+    <p>{t("about.description")}</p>
+    <p>
+      {t("about.cv.text")}{" "}
+      <a class="cv-link" href={cvUrl} target="_blank">
+        <Sparkles />
+        {t("about.cv.link")}
+      </a>
+      .
+    </p>
+  </div>
+</section>
+
+<style>
+  .about {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(1.875rem, -0.188rem + 8.803vi, 10.375rem);
+    padding: 112px var(--page-padding-inline);
+  }
+
+  .photo {
+    flex: 0.73;
+    min-inline-size: 0;
+    aspect-ratio: 1;
+  }
+
+  .description {
+    flex: 2;
+  }
+
+  p {
+    padding-block-end: 0.6lh;
+    font-size: 4.167svw;
+    line-height: 1.05;
+  }
+
+  p:nth-child(2) {
+    color: color-mix(in srgb, var(--color-text-primary) 75%, transparent);
+  }
+
+  .cv-link {
+    position: relative;
+    color: var(--color-text-primary);
+    text-decoration: underline solid color-mix(in srgb, var(--color-text-primary) 75%, transparent);
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.12em;
+    white-space: nowrap;
+  }
+
+  .cv-link:is(:focus-visible, :hover) {
+    text-decoration-color: currentColor;
+  }
+
+  @media (width <= 50rem) {
+    .about {
+      flex-direction: column;
+      padding-block: 70px;
+    }
+
+    .photo {
+      flex: 1;
+    }
+
+    p {
+      font-size: 23px;
+    }
+  }
+</style>
