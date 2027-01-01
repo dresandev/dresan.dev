@@ -3,9 +3,9 @@ import type { HTMLTag, Polymorphic } from "astro/types"
 
 type Props<Tag extends HTMLTag> = Polymorphic<{
   as: Tag
-  size?: "large" | "medium" | "small"
   variant?: "primary" | "outlined"
-  rounded?: "default" | "full"
+  size?: "large" | "medium" | "small"
+  theme?: "light" | "dark"
 }>
 
 const {
@@ -13,99 +13,22 @@ const {
   class: className,
   size = "large",
   variant = "primary",
-  rounded = "default",
+  theme = "light",
   ...props
 } = Astro.props
 ---
 
-<Tag class:list={["this-action", className, size, variant, rounded]} {...props}>
+<Tag class:list={["action", className, size, variant, theme]} {...props}>
   <slot />
 </Tag>
 
 <style>
-  .this-action {
-    display: flex;
-    justify-content: center;
+  .action {
+    display: inline-flex;
     align-items: center;
-    column-gap: 4px;
-    font-weight: 500;
-    text-decoration: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--theme-transition-duration);
-  }
-
-  .this-action:disabled {
-    opacity: 0.7;
-    pointer-events: none;
-  }
-
-  .this-action.primary {
-    background-color: var(--color-text);
-    color: var(--color-background);
-  }
-
-  .this-action.primary:active {
-    background-color: hsl(var(--color-text-hsl) / 0.8);
-  }
-
-  .this-action.outlined {
-    --hover-color-background: hsl(0 0% 88%);
-    --hover-color-stroke: hsl(0 0 0 / 0.12);
-    background-color: var(--color-themed-background);
-    color: var(--color-text);
-    border: 1px solid var(--color-themed-stroke);
-    transition-property: background-color, border-color;
-  }
-
-  .this-action.outlined:active {
-    background-color: var(--hover-color-background);
-    border-color: var(--hover-color-stroke);
-  }
-
-  html[data-theme="dark"] .this-action.outlined {
-    --hover-color-background: hsl(0 0% 12%);
-    --hover-color-stroke: hsl(0 0% 100% / 0.17);
-  }
-
-  @media (hover: hover) {
-    .this-action.primary:hover {
-      background-color: hsl(var(--color-text-hsl) / 0.8);
-    }
-
-    .this-action.outlined:hover {
-      background-color: var(--hover-color-background);
-      border-color: var(--hover-color-stroke);
-    }
-  }
-
-  /* Size */
-
-  .this-action.large {
-    min-block-size: 48px;
-    padding-inline: 14px;
-    font-size: 16px;
-  }
-
-  .this-action.medium {
-    min-block-size: 40px;
-    padding-inline: 16px;
-    font-size: 14px;
-  }
-
-  .this-action.small {
-    min-block-size: 32px;
-    padding-inline: 12px;
-    font-size: 14px;
-  }
-
-  /* Rounded */
-
-  .this-action.default {
-    border-radius: 6px;
-  }
-
-  .this-action.full {
-    border-radius: 1rem;
+    block-size: 40px;
+    padding-inline: 8px;
+    font-family: var(--font-mono-secondary);
+    text-transform: uppercase;
   }
 </style>

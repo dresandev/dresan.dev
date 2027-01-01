@@ -1,60 +1,286 @@
 ---
-import { SOCIAL_MEDIA_LINKS } from "@/constants/social-media-links"
-import Link from "@/components/ui/link.astro"
+import Action from "@/components/ui/action.astro"
+import Avatar from "@/components/ui/avatar.astro"
+import TextEncrypt from "@/components/ui/text-encrypt.astro"
+import { SOCIAL_LINKS } from "@/constants/urls"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+
+const t = useTranslations(getLangFromUrl(Astro.url))
+
+const EMAIL = "hi@dresan.dev"
 ---
 
-<footer class="footer">
-  <div class="wrapper">
-    <span data-id="current-year" class="year">ฅʕ´•ᴥ•`ʔฅ - </span>
-    <div class="links-wrapper">
-      {
-        SOCIAL_MEDIA_LINKS.map(({ url, label }) => (
-          <Link key={url} href={url} target="_blank" rel="noopener">
-            {label}
-          </Link>
-        ))
-      }
+<footer id="contact" class="footer" data-hero-return>
+  <div class="footer__slot">
+    <TextEncrypt
+      as="h2"
+      class="footer__title"
+      text={t("footer.title")}
+      trigger="manual"
+      from="var(--color-accent)"
+      to="var(--color-text-primary)"
+      colorDuration={100}
+      scrambleDuration={150}
+      stagger={40}
+      data-footer-title
+    />
+    <div class="footer__stage" data-footer-stage>
+      <Avatar id="footer-avatar" class="footer__avatar" />
     </div>
+  </div>
+  <div class="footer__bar">
+    <span class="footer__top-gradient" aria-hidden="true"></span>
+
+    <Action as="a" href={`mailto:${EMAIL}`} class="footer__email action-outline" data-footer-email>
+      {EMAIL}
+    </Action>
+
+    <ul class="footer__links" data-footer-links>
+      {SOCIAL_LINKS.map(({ href, label }) => (
+        <li>
+          <Action
+            as="a"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="action-outline"
+          >
+            {label}
+          </Action>
+        </li>
+      ))}
+    </ul>
   </div>
 </footer>
 
-<script>
-  import { $ } from "@/utils/dom-selector"
-
-  const $currentYear = $("[data-id='current-year']")!
-
-  const currentYear = new Date().getFullYear()
-
-  $currentYear.textContent = $currentYear.textContent! + currentYear
-</script>
-
 <style>
   .footer {
-    min-block-size: 100px;
-    padding-inline: var(--space-inline);
-    border-block-start: 1px solid var(--color-stroke);
-    font-size: clamp(20px, 19.024px + 0.259vw, 24px);
-    transition: border-block-start-color var(--theme-transition-duration);
+    position: relative;
+    padding-inline: calc(var(--page-padding-inline) - 8px);
+    padding-block-end: var(--header-block-size);
+    font-family: var(--font-mono-secondary);
+    text-transform: uppercase;
+    overflow: hidden;
   }
 
-  .wrapper {
+  @supports (-moz-appearance: none) {
+    .footer {
+      padding-block-end: calc(var(--header-block-size) + 100lvh - 100svh);
+    }
+  }
+
+  .footer__slot {
     display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
+    flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    max-inline-size: var(--max-inline-size);
-    margin-inline: auto;
-    padding-block: 32px;
+    gap: clamp(3rem, 8vi, 7rem);
   }
 
-  .year {
-    text-wrap: nowrap;
+  .footer__title {
+    font-size: clamp(2.5rem, 7vi, 6.25rem);
+    line-height: 1.15;
+    text-align: center;
+    max-inline-size: 23ch;
+    font-family: var(--font-sans-primary);
   }
 
-  .links-wrapper {
+  .footer__stage {
+    --avatar-size: clamp(15rem, 32vi, 28rem);
+    inline-size: var(--avatar-size);
+    block-size: calc(var(--avatar-size) * 0.7);
+    clip-path: inset(-100vh -100vw 0);
+  }
+
+  .footer__avatar {
+    inline-size: var(--avatar-size);
+    block-size: var(--avatar-size);
+    max-inline-size: none;
+    pointer-events: none;
+  }
+
+  .footer__avatar :global(:is(rect, path)) {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .footer__bar {
+    isolation: isolate;
+    position: relative;
     display: flex;
-    gap: 16px;
     flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 24px;
+    padding-block-start: 17px;
+  }
+
+  .footer__top-gradient {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    block-size: 100px;
+    inline-size: 80%;
+    margin-inline: auto;
+    background-image: radial-gradient(ellipse at top, var(--color-footer-glow) 0%, transparent 70%);
+    opacity: 0.08;
+  }
+
+  .footer__email {
+    margin-inline-start: 0;
+  }
+
+  .footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px clamp(1rem, 0.5rem + 2vi, 2.5rem);
   }
 </style>
+
+<script>
+  import { AVATAR_GESTURES, createAvatarAnimator } from "@/lib/avatar-animator"
+  import type { AvatarPose } from "@/lib/avatar"
+  import { gsap } from "@/lib/gsap"
+  import { whenSplashDone } from "@/lib/splash"
+  import { getTextEncrypt } from "@/lib/text-encrypt"
+
+  const LOOK_RANGE = { x: 24, y: 16 }
+  const LOOK_AT_TITLE = { lookX: 0, lookY: -LOOK_RANGE.y }
+  const MAX_TILT = 5
+  const HIDDEN_Y_PERCENT = 75
+
+  const SMILE = AVATAR_GESTURES.smile.pose
+  const SURPRISED = { leftEyeOpen: 0.6, rightEyeOpen: 0.6 }
+  const SKEPTICAL = { leftEyeOpen: 1, rightEyeOpen: 0.28 }
+  const FOCUSED = { leftEyeOpen: 0.28, rightEyeOpen: 0.28 }
+  const INTRIGUED = { leftEyeOpen: 0.28, rightEyeOpen: 1 }
+  const LINK_MOODS = [SURPRISED, SKEPTICAL, FOCUSED, INTRIGUED]
+
+  const onVisibilityChange = (
+    element: Element,
+    threshold: number,
+    callback: (visible: boolean) => void,
+  ) => {
+    const observer = new IntersectionObserver(
+      (entries) => callback(entries.at(-1)!.intersectionRatio >= threshold),
+      { threshold: [0, threshold] },
+    )
+    whenSplashDone(() => observer.observe(element))
+  }
+
+  const animateTitle = (title: HTMLElement) => {
+    let played = false
+    onVisibilityChange(title, 0.4, (visible) => {
+      if (!visible || played) return
+      played = true
+      getTextEncrypt(title).play()
+    })
+  }
+
+  const animateAvatar = (
+    stage: HTMLElement,
+    email: HTMLElement | null,
+    links: NodeListOf<HTMLElement>,
+  ) => {
+    const avatar = stage.querySelector<SVGSVGElement>("[data-avatar]")
+    const animator = avatar && createAvatarAnimator(avatar)
+    if (!animator) return
+
+    let visible = false
+    let look: Partial<AvatarPose> = LOOK_AT_TITLE
+    let mood: Partial<AvatarPose> = {}
+    let gesture: Partial<AvatarPose> = {}
+    let gestureTimer = 0
+    let blinkTimer = 0
+
+    const updatePose = () => animator.moveTo({ ...look, ...mood, ...gesture })
+
+    const playGesture = ({ duration, pose }: { duration: number; pose: Partial<AvatarPose> }) => {
+      clearTimeout(gestureTimer)
+      gesture = pose
+      updatePose()
+      gestureTimer = window.setTimeout(() => {
+        gesture = {}
+        updatePose()
+      }, duration)
+    }
+
+    const scheduleBlink = () => {
+      blinkTimer = window.setTimeout(
+        () => {
+          const isExpressive = Object.keys({ ...mood, ...gesture }).length > 0
+          if (!isExpressive) playGesture(AVATAR_GESTURES.blink)
+          scheduleBlink()
+        },
+        2000 + Math.random() * 3000,
+      )
+    }
+
+    gsap.set(avatar, { yPercent: HIDDEN_Y_PERCENT, transformOrigin: "50% 100%" })
+    const tiltTo = gsap.quickTo(avatar, "rotation", { duration: 0.8, ease: "power3.out" })
+
+    onVisibilityChange(stage, 0.5, (isVisible) => {
+      if (isVisible === visible) return
+      visible = isVisible
+      document.documentElement.toggleAttribute("data-avatar-in-footer", visible)
+      clearTimeout(blinkTimer)
+      if (visible) {
+        look = LOOK_AT_TITLE
+        updatePose()
+        scheduleBlink()
+      }
+      gsap.to(avatar, {
+        yPercent: visible ? 0 : HIDDEN_Y_PERCENT,
+        duration: visible ? 1.1 : 0.4,
+        delay: visible ? 0.25 : 0,
+        ease: visible ? "back.out(1.6)" : "power2.in",
+        overwrite: "auto",
+      })
+    })
+
+    const followPointer = ({ clientX, clientY }: PointerEvent) => {
+      if (!visible) return
+      const { left, top, width, height } = stage.getBoundingClientRect()
+      const clamp = gsap.utils.clamp(-1, 1)
+      const x = clamp((clientX - left - width / 2) / (window.innerWidth / 2))
+      const y = clamp((clientY - top - height / 2) / (window.innerHeight / 2))
+      look = { lookX: x * LOOK_RANGE.x, lookY: y * LOOK_RANGE.y }
+      tiltTo(x * MAX_TILT)
+      updatePose()
+    }
+    if (hasCursor) window.addEventListener("pointermove", followPointer, { passive: true })
+
+    avatar.addEventListener("click", () => animator.morphToRandomShape())
+
+    const setMood = (nextMood: Partial<AvatarPose>) => {
+      mood = nextMood
+      updatePose()
+    }
+    const reactTo = (element: HTMLElement, reaction: Partial<AvatarPose>) => {
+      element.addEventListener("pointerenter", () => setMood(reaction))
+      element.addEventListener("pointerleave", () => setMood({}))
+      element.addEventListener("focus", () => {
+        if (element.matches(":focus-visible")) setMood(reaction)
+      })
+      element.addEventListener("blur", () => setMood({}))
+    }
+
+    if (email) reactTo(email, SMILE)
+    links.forEach((link, i) => reactTo(link, LINK_MOODS[i % LINK_MOODS.length]))
+    email?.addEventListener("click", () =>
+      playGesture({
+        ...AVATAR_GESTURES.wink,
+        pose: { ...AVATAR_GESTURES.wink.pose, leftEyeOpen: 1, smile: 0 },
+      }),
+    )
+  }
+
+  const title = document.querySelector<HTMLElement>("[data-footer-title]")
+  const stage = document.querySelector<HTMLElement>("[data-footer-stage]")
+  const email = document.querySelector<HTMLElement>("[data-footer-email]")
+  const links = document.querySelectorAll<HTMLElement>("[data-footer-links] a")
+  const hasCursor = window.matchMedia("(hover: hover) and (pointer: fine)").matches
+
+  if (title) animateTitle(title)
+  if (stage) animateAvatar(stage, email, links)
+</script>

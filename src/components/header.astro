@@ -1,122 +1,604 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n"
-import { useTranslations } from "@/i18n/utils"
-import { getLangFromUrl } from "@/i18n/utils"
-import { HOME_NAV_LINKS } from "@/constants/nav-links"
-import { CONTACT_MODAL_ID } from "@/constants/ids"
-import Link from "@/components/ui/link.astro"
 import Action from "@/components/ui/action.astro"
-import ThemeSwitcher from "@/components/theme-switcher.astro"
-import MobileMenu from "@/components/mobile-menu.astro"
-import DresanLogo from "@/components/icons/dresan-logo.astro"
-import LangSelector from "@/components/lang-selector.astro"
+import TextEncrypt from "@/components/ui/text-encrypt.astro"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+import type { PixelRevealConfig } from "@/lib/pixel-reveal"
+import type { TextEncryptOptions } from "@/lib/text-encrypt"
+import type { ThemePreference } from "@/lib/theme"
 
-const locale = getLangFromUrl(Astro.url)
-const t = useTranslations(locale)
+const lang = getLangFromUrl(Astro.url)
+const otherLang = lang === "es" ? "en" : "es"
+const t = useTranslations(lang)
+
+const themeLabel = (theme: ThemePreference, shortName: string) => ({
+  text: `${t("settings.theme")}[${shortName}]`,
+  ariaLabel: `${t("settings.theme")}: ${t(`settings.theme.${theme}`)}`,
+})
+
+export interface HeaderLabels {
+  theme: Record<ThemePreference, { text: string; ariaLabel: string }>
+  sound: { playing: string; paused: string }
+  menu: { open: string; close: string }
+  browser: string
+}
+
+const labels: HeaderLabels = {
+  theme: {
+    light: themeLabel("light", "L"),
+    dark: themeLabel("dark", "D"),
+    system: themeLabel("system", "A"),
+  },
+  sound: { playing: t("settings.sound.playing"), paused: t("settings.sound.paused") },
+  menu: { open: t("menu.open"), close: t("menu.close") },
+  browser: t("settings.hint.browser"),
+}
+
+const MENU_CONFIG: PixelRevealConfig = {
+  inMs: 450,
+  outMs: 450,
+  ease: "linear",
+  cell: 16,
+  shape: "square",
+  jitter: 0,
+  band: 4,
+  sides: "all",
+  circ: 100,
+  round: 35,
+  grow: "pixel",
+  growAmt: 50,
+  exit: "contract",
+}
+
+const links = [
+  { href: "#projects", label: t("nav.projects"), scrollsToTop: false },
+  { href: "#contact", label: t("nav.contact"), scrollsToTop: false },
+]
+
+const homeHref = getRelativeLocaleUrl(lang, "/")
+const menuLinks = [{ href: homeHref, label: t("nav.home"), scrollsToTop: true }, ...links]
+
+const settings = [
+  { id: "theme", label: labels.theme.system.text, ariaLabel: labels.theme.system.ariaLabel },
+  { id: "sound", label: `${t("settings.sound")}[ ]`, ariaLabel: labels.sound.paused },
+]
+
+const languageLink = {
+  href: getRelativeLocaleUrl(otherLang, "/"),
+  hreflang: otherLang,
+  "aria-label": t("settings.language.switch"),
+}
+const languageText = `${t("settings.language")}[${lang.toUpperCase()}]`
+
+const SETTINGS_HINT_ID = "settings-hint"
+
+const solidPrimary = {
+  from: "var(--color-text-primary)",
+  to: "var(--color-text-primary)",
+  scrambleDuration: 400,
+} satisfies TextEncryptOptions
+
+const desktopText = { ...solidPrimary, stagger: 80 } satisfies TextEncryptOptions
+
+const MENU_STEP = 70
+const menuLinkText = {
+  trigger: "manual",
+  from: "var(--color-accent)",
+  to: "var(--color-text-primary)",
+  colorDuration: 30,
+  scrambleDuration: 200,
+  stagger: 50,
+} satisfies TextEncryptOptions
+const menuSettingText = {
+  ...solidPrimary,
+  trigger: "manual",
+  stagger: 30,
+} satisfies TextEncryptOptions
 ---
 
-<header class="header">
-  <div class="content-wrapper">
-    <a href={getRelativeLocaleUrl(locale, "/")} aria-label="Ir al inicio">
-      <DresanLogo class="dresan-logo" />
-    </a>
+<header data-header data-labels={JSON.stringify(labels)}>
+  <Action as="a" href={homeHref} class="home-link action-outline">
+    <TextEncrypt as="span" text="dresan.dev" {...desktopText} />
+  </Action>
 
-    <nav class="nav">
-      <ul class="nav-list">
-        {
-          HOME_NAV_LINKS.map(({ labelI18nId, href }) => {
-            const relativeLocaleUrl = `${getRelativeLocaleUrl(locale, "/")}${href}`
-
-            return (
-              <li>
-                <Link href={relativeLocaleUrl}>{t(labelI18nId)}</Link>
-              </li>
-            )
-          })
-        }
-      </ul>
-    </nav>
-
-    <div class="options-wrapper">
-      <Action as="button" data-modal-trigger-id={CONTACT_MODAL_ID} size="small" type="button">
-        {t("contactButton")}
+  <ul class="desktop-nav">
+    {links
+      .filter((link) => link.href !== "#projects")
+      .map(({ href, label }) => (
+        <li>
+          <Action as="a" href={href} class="action-outline">
+            <TextEncrypt as="span" text={label} {...desktopText} />
+          </Action>
+        </li>
+      ))}
+    {settings.map(({ id, label, ariaLabel }) => (
+      <li>
+        <Action
+          as="button"
+          type="button"
+          data-setting={id}
+          aria-label={ariaLabel}
+          aria-describedby={SETTINGS_HINT_ID}
+          data-settings-hint-anchor
+          aria-pressed={id === "sound" ? "false" : undefined}
+          class="action-outline"
+          class:list={{ "sound-toggle": id === "sound" }}
+        >
+          <TextEncrypt as="span" text={label} data-setting-text={id} {...desktopText} />
+          {id === "sound" && <span class="sound-icon" aria-hidden="true" />}
+        </Action>
+      </li>
+    ))}
+    <li>
+      <Action as="a" class="action-outline" {...languageLink}>
+        <TextEncrypt as="span" text={languageText} {...desktopText} />
       </Action>
-      <LangSelector />
-      <ThemeSwitcher />
-    </div>
+    </li>
+  </ul>
 
-    <MobileMenu />
+  <div id={SETTINGS_HINT_ID} class="settings-hint" role="tooltip" data-settings-hint>
+    <div class="settings-hint__info">
+      <p set:html={t("settings.hint.theme")} />
+      <p set:html={t("settings.hint.sound")} />
+      <p set:html={t("settings.hint.scroll")} />
+    </div>
+    <div class="settings-hint__footer" aria-hidden="true">
+      <span data-browser-name></span>
+      <span data-viewport-size></span>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="menu-toggle"
+    aria-expanded="false"
+    aria-controls="mobile-menu"
+    aria-label={labels.menu.open}
+    data-menu-toggle
+  >
+    <span class="menu-toggle__line" aria-hidden="true"></span>
+    <span class="menu-toggle__line" aria-hidden="true"></span>
+  </button>
+
+  <div
+    id="mobile-menu"
+    class="mobile-menu"
+    data-mobile-menu
+    data-config={JSON.stringify(MENU_CONFIG)}
+    inert
+  >
+    <div class="mobile-menu__inner">
+      <nav class="mobile-menu__nav" aria-label={t("nav.sections")}>
+        <ul>
+          {menuLinks.map(({ href, label, scrollsToTop }, i) => (
+            <li>
+              <Action class="mobile-menu__action" as="a" href={href} data-scroll-top={scrollsToTop}>
+                <TextEncrypt as="span" text={label} delay={i * MENU_STEP} {...menuLinkText} />
+              </Action>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <ul class="mobile-menu__settings">
+        {settings.map(({ id, label, ariaLabel }, i) => (
+          <li>
+            <Action
+              as="button"
+              type="button"
+              data-setting={id}
+              aria-label={ariaLabel}
+              aria-pressed={id === "sound" ? "false" : undefined}
+              class:list={{ "sound-toggle": id === "sound" }}
+            >
+              <TextEncrypt
+                as="span"
+                text={label}
+                delay={(menuLinks.length + i) * MENU_STEP}
+                data-setting-text={id}
+                {...menuSettingText}
+              />
+              {id === "sound" && <span class="sound-icon" aria-hidden="true" />}
+            </Action>
+          </li>
+        ))}
+        <li>
+          <Action as="a" {...languageLink}>
+            <TextEncrypt
+              as="span"
+              text={languageText}
+              delay={(menuLinks.length + settings.length) * MENU_STEP}
+              {...menuSettingText}
+            />
+          </Action>
+        </li>
+      </ul>
+    </div>
   </div>
 </header>
 
 <style>
-  .header {
-    --items-spacing: 24px;
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 10;
+  header {
+    position: fixed;
+    inset-inline: 0;
+    z-index: calc(var(--splash-screen-z-index) / 2);
     display: flex;
-    justify-content: center;
+    align-items: center;
     block-size: var(--header-block-size);
-    padding-inline: 24px;
-    background-color: hsl(var(--color-background-hsl) / 0.8);
-    backdrop-filter: saturate(180%) blur(5px);
-    border-block-end: 1px solid var(--color-stroke);
+    padding-inline: calc(var(--page-padding-inline) - 8px);
+    transition: color 0.15s linear;
+  }
+
+  .home-link,
+  .menu-toggle {
+    position: relative;
+    z-index: 1;
+  }
+
+  .home-link {
+    margin-inline-end: auto;
+    font-size: 22px;
+    font-weight: 600;
+    font-family: var(--font-sans-primary);
+    text-transform: lowercase;
+  }
+
+  .desktop-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    inline-size: min(600px, 100%);
+  }
+
+  .settings-hint {
+    position: absolute;
+    inset-block-start: calc(100% - 4px);
+    inset-inline-end: calc(var(--page-padding-inline, auto) - 11px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    inline-size: min(605px, calc(100vi - var(--page-padding-inline) * 2));
+    padding: 12px;
+    background: var(--color-background-secondary);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono-primary);
+    font-size: 15px;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -4px;
     transition:
-      border-block-end-color var(--theme-transition-duration),
-      background-color var(--theme-transition-duration);
+      opacity 0.15s linear,
+      translate 0.15s ease-out,
+      visibility 0s linear 0.15s;
   }
 
-  .content-wrapper {
+  .settings-hint[data-open] {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 0s;
+  }
+
+  .settings-hint__info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .settings-hint :global(kbd) {
+    font-family: inherit;
+    font-weight: 700;
+  }
+
+  .settings-hint__footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block-start: 12px;
+    border-block-start: 1px dotted currentColor;
+    opacity: 0.8;
+  }
+
+  .sound-toggle {
+    position: relative;
+  }
+
+  .sound-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(8px + 1ch);
+    inline-size: 1ch;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .sound-icon::before {
+    content: "";
+    inline-size: 3px;
+    block-size: 3px;
+    background: currentColor;
+    transition: block-size 0.2s ease-out;
+  }
+
+  .sound-toggle[aria-pressed="true"] .sound-icon::before {
+    block-size: 0.8em;
+    animation: sound-spin 2s linear infinite;
+  }
+
+  @keyframes sound-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  .menu-toggle {
+    display: none;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .menu-toggle__line {
+    --gap: 4px;
+    grid-area: 1 / 1;
+    inline-size: 24px;
+    block-size: 2px;
+    background: currentColor;
+    translate: 0 calc(var(--gap) * -1);
+    transform-origin: calc(50% - var(--gap));
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  }
+
+  .menu-toggle__line + .menu-toggle__line {
+    translate: 0 var(--gap);
+  }
+
+  /* The shift makes both lines cross at their centers after pivoting near their left end. */
+  .menu-toggle[aria-expanded="true"] .menu-toggle__line {
+    --cross-shift: calc(var(--gap) * (sqrt(2) - 1));
+    transform: rotate(45deg) translateX(var(--cross-shift));
+  }
+
+  .menu-toggle[aria-expanded="true"] .menu-toggle__line + .menu-toggle__line {
+    transform: rotate(-45deg) translateX(var(--cross-shift));
+  }
+
+  .mobile-menu {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 100dvh;
+    visibility: hidden;
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+  }
+
+  .mobile-menu__inner {
+    display: flex;
+    flex-direction: column;
+    block-size: 100dvh;
+    padding: var(--header-block-size) var(--page-padding-inline) 24px;
+  }
+
+  .mobile-menu__nav {
+    flex: 1;
     display: flex;
     align-items: center;
-    column-gap: 32px;
-    max-inline-size: var(--max-inline-size);
-    inline-size: 100%;
   }
 
-  :global(.dresan-logo > path) {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    fill: transparent;
-    animation-name: dash, fill;
-    animation-duration: 5s, 500ms;
-    animation-delay: 0ms, 500ms;
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
+  .mobile-menu__action {
+    font-size: clamp(2.5rem, 0.337rem + 9.231vi, 6.25rem);
+    block-size: auto;
   }
 
-  .nav-list {
+  .mobile-menu__settings {
     display: flex;
-    gap: var(--items-spacing);
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
 
-  .options-wrapper {
-    display: flex;
-    align-items: center;
-    gap: var(--items-spacing);
-    margin-inline-start: auto;
-  }
-
-  @media screen and (max-width: 768px) {
-    .nav {
+  @media (width < 64rem) {
+    .desktop-nav {
       display: none;
     }
 
-    .options-wrapper {
+    .menu-toggle {
+      display: grid;
+    }
+
+    .settings-hint {
       display: none;
     }
   }
 
-  @keyframes dash {
-    to {
-      stroke-dashoffset: 0;
+  @media (width >= 64rem) {
+    .mobile-menu {
+      display: none;
     }
   }
 
-  @keyframes fill {
-    to {
-      fill: currentColor;
+  @media (prefers-reduced-motion: reduce) {
+    .menu-toggle__line {
+      transition-duration: 0s;
+    }
+
+    .settings-hint,
+    .settings-hint[data-open] {
+      transition-duration: 0s;
+    }
+
+    .sound-toggle[aria-pressed="true"] .sound-icon::before {
+      animation: none;
     }
   }
 </style>
+
+<script>
+  import type { HeaderLabels } from "@/components/header.astro"
+  import { PixelReveal, type PixelRevealConfig } from "@/lib/pixel-reveal"
+  import { scrollToY } from "@/lib/smooth-scroll"
+  import { isSoundPlaying, onSoundChange, toggleSound } from "@/lib/sound"
+  import { getTextEncrypt, initTextEncrypt } from "@/lib/text-encrypt"
+  import {
+    getThemePreference,
+    nextThemePreference,
+    onThemePreferenceChange,
+    setThemePreference,
+    type ThemePreference,
+  } from "@/lib/theme"
+
+  const header = document.querySelector<HTMLElement>("[data-header]")!
+  const labels = JSON.parse(header.dataset.labels!) as HeaderLabels
+
+  const settingButtons = (id: string) =>
+    document.querySelectorAll<HTMLButtonElement>(`[data-setting="${id}"]`)
+  const settingTexts = (id: string) =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-setting-text="${id}"]`),
+      getTextEncrypt,
+    )
+
+  const themeButtons = settingButtons("theme")
+  const themeTexts = settingTexts("theme")
+  const renderTheme = (theme: ThemePreference) => {
+    themeButtons.forEach((b) => b.setAttribute("aria-label", labels.theme[theme].ariaLabel))
+    themeTexts.forEach((t) => t.setText(labels.theme[theme].text, { animateAll: true }))
+  }
+  renderTheme(getThemePreference())
+  onThemePreferenceChange(renderTheme)
+  themeButtons.forEach((b) =>
+    b.addEventListener("click", () => setThemePreference(nextThemePreference())),
+  )
+
+  const soundButtons = settingButtons("sound")
+  const renderSound = (playing: boolean) => {
+    soundButtons.forEach((b) => {
+      b.setAttribute("aria-label", playing ? labels.sound.playing : labels.sound.paused)
+      b.setAttribute("aria-pressed", String(playing))
+    })
+  }
+  renderSound(isSoundPlaying())
+  onSoundChange(renderSound)
+  soundButtons.forEach((b) => b.addEventListener("click", toggleSound))
+
+  const SHORTCUTS: Record<string, () => void> = {
+    l: () => setThemePreference("light"),
+    d: () => setThemePreference("dark"),
+    a: () => setThemePreference("system"),
+    s: toggleSound,
+    t: () => scrollToY(0),
+    b: () => scrollToY(document.documentElement.scrollHeight),
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return
+    const isTyping =
+      e.target instanceof HTMLElement &&
+      e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])")
+    if (isTyping) return
+    SHORTCUTS[e.key.toLowerCase()]?.()
+  })
+
+  function getBrowserName() {
+    const ua = navigator.userAgent
+    if ("brave" in navigator) return "Brave"
+    if (/Edg\//.test(ua)) return "Edge"
+    if (/OPR\/|Opera/.test(ua)) return "Opera"
+    if (/Firefox\/|FxiOS/.test(ua)) return "Firefox"
+    if (/Chrome\/|CriOS/.test(ua)) return "Chrome"
+    if (/Safari\//.test(ua)) return "Safari"
+    return labels.browser
+  }
+
+  const hint = header?.querySelector<HTMLElement>("[data-settings-hint]")
+  if (header && hint) {
+    const browserName = hint.querySelector<HTMLElement>("[data-browser-name]")
+    const viewportSize = hint.querySelector<HTMLElement>("[data-viewport-size]")
+    if (browserName) browserName.textContent = getBrowserName()
+
+    const renderViewport = () => {
+      if (viewportSize) viewportSize.textContent = `${window.innerWidth} x ${window.innerHeight}`
+    }
+    renderViewport()
+    window.addEventListener("resize", renderViewport, { passive: true })
+
+    const show = (anchor: HTMLElement) => {
+      hint.toggleAttribute("data-open", true)
+    }
+    const hide = () => hint.toggleAttribute("data-open", false)
+
+    header.querySelectorAll<HTMLElement>("[data-settings-hint-anchor]").forEach((anchor) => {
+      anchor.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "touch") show(anchor)
+      })
+      anchor.addEventListener("pointerleave", () => {
+        if (!anchor.matches(":focus-visible")) hide()
+      })
+      anchor.addEventListener("focus", () => {
+        if (anchor.matches(":focus-visible")) show(anchor)
+      })
+      anchor.addEventListener("blur", hide)
+    })
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hide()
+    })
+  }
+
+  const toggle = header?.querySelector<HTMLButtonElement>("[data-menu-toggle]")
+  const menu = header?.querySelector<HTMLElement>("[data-mobile-menu]")
+
+  if (header && toggle && menu) {
+    const cfg = JSON.parse(menu.dataset.config ?? "{}") as PixelRevealConfig
+    const desktop = window.matchMedia("(width >= 64rem)")
+    const menuTexts = initTextEncrypt(menu)
+    const main = document.querySelector("main")
+    const root = document.documentElement
+
+    let open = false
+
+    let played = false
+    const reveal = new PixelReveal({
+      host: menu,
+      cfg,
+      onRender(coverage) {
+        header.toggleAttribute("data-menu-covered", coverage > 0.5)
+        if (open && !played && coverage > 0.5) {
+          played = true
+          menuTexts.forEach((t) => t.play())
+        } else if (!open && played && coverage <= 0) {
+          played = false
+          menuTexts.forEach((t) => t.reset())
+        }
+      },
+    })
+
+    const setMenu = (next: boolean) => {
+      if (next === open) return
+      open = next
+      toggle.setAttribute("aria-expanded", String(next))
+      toggle.setAttribute("aria-label", next ? labels.menu.close : labels.menu.open)
+      menu.inert = !next
+      if (main) main.inert = next
+      root.toggleAttribute("data-scroll-locked", next)
+      reveal.setWant(next)
+    }
+
+    toggle.addEventListener("click", () => setMenu(!open))
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && open) {
+        setMenu(false)
+        toggle.focus({ preventScroll: true })
+      }
+    })
+    menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)))
+
+    desktop.addEventListener("change", (e) => {
+      if (!e.matches || !open) return
+      setMenu(false)
+      reveal.jump(false)
+    })
+  }
+</script>
