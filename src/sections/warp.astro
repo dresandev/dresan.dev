@@ -1,0 +1,194 @@
+---
+import { HERO_3D_CONFIG } from "@/constants/hero-3d"
+import type { UiKey } from "@/i18n/ui"
+import { getLangFromUrl, useTranslations } from "@/i18n/utils"
+import { resolveHero3DConfig } from "@/lib/hero-3d/config"
+
+const { dark, ...light } = HERO_3D_CONFIG
+const config = resolveHero3DConfig(light)
+const configDark = resolveHero3DConfig(dark, config)
+
+const t = useTranslations(getLangFromUrl(Astro.url))
+const lines = (key: UiKey) => t(key).split("\n")
+
+const LABELS = [
+  lines("warp.label.0"),
+  lines("warp.label.1"),
+  lines("warp.label.2"),
+  lines("warp.label.3"),
+]
+---
+
+<section
+  class="warp"
+  data-warp
+  data-config={JSON.stringify(config)}
+  data-config-dark={JSON.stringify(configDark)}
+>
+  <div class="warp__stage">
+    <canvas class="warp__canvas" data-warp-gl aria-hidden="true"></canvas>
+    <canvas class="warp__canvas" data-warp-fx aria-hidden="true"></canvas>
+
+    <h2 class="warp__headline" data-warp-text="a">
+      {lines("warp.headline.a").map((line) => (
+        <span>{line}</span>
+      ))}
+    </h2>
+    <p class="warp__headline" data-warp-text="b">
+      {lines("warp.headline.b").map((line) => (
+        <span>{line}</span>
+      ))}
+    </p>
+    <p class="warp__headline" data-warp-text="c">
+      {lines("warp.headline.c").map((line) => (
+        <span>{line}</span>
+      ))}
+    </p>
+    {LABELS.map((label, i) => (
+      <p class={`warp__label warp__label--${i}`} data-warp-text={`label-${i}`}>
+        {label.map((line) => (
+          <span>{line}</span>
+        ))}
+      </p>
+    ))}
+  </div>
+</section>
+
+<style>
+  .warp {
+    position: relative;
+    block-size: 1200svh;
+  }
+
+  /* Sticky y no el pin de ScrollTrigger: al fijar y soltar cambiaba de position y el canvas parpadeaba. */
+  .warp__stage {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100svh;
+    overflow: hidden;
+    color: var(--color-text-primary);
+    transition: color 0.3s linear;
+  }
+
+  .warp__stage[data-dark] {
+    color: hsl(0 0% 100%);
+  }
+
+  .warp__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .warp__headline,
+  .warp__label {
+    position: absolute;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  [data-warp-text][data-hidden] {
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .warp__headline span,
+  .warp__label span {
+    display: block;
+  }
+
+  .warp__headline {
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    font-size: min(6.3vw, 12.5vh);
+    font-weight: 800;
+    line-height: 1.06;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .warp__label {
+    font-family: var(--font-sans-primary);
+    font-size: max(15px, 1.33vw);
+    line-height: 1.18;
+    font-weight: 500;
+    color: hsl(0 0% 100%);
+  }
+
+  .warp__label--0 {
+    inset-block-start: 25.6%;
+    inset-inline-start: 50.4%;
+  }
+
+  .warp__label--1 {
+    inset-block-start: 39%;
+    inset-inline-start: 66.1%;
+  }
+
+  .warp__label--2 {
+    inset-block-start: 52.4%;
+    inset-inline-start: 11.2%;
+  }
+
+  .warp__label--3 {
+    inset-block-start: 66%;
+    inset-inline-start: 26.9%;
+  }
+
+  @media (width <= 43.75rem) {
+    .warp__headline {
+      font-size: min(9vw, 12vh);
+    }
+
+    .warp__label--0 {
+      inset-block-start: 19%;
+      inset-inline-start: 44%;
+    }
+
+    .warp__label--1 {
+      inset-block-start: 31%;
+      inset-inline-start: 48%;
+    }
+
+    .warp__label--2 {
+      inset-block-start: 62%;
+      inset-inline-start: 6%;
+    }
+
+    .warp__label--3 {
+      inset-block-start: 74%;
+      inset-inline-start: 26%;
+    }
+  }
+</style>
+
+<script>
+  import type { Hero3DConfig } from "@/lib/hero-3d/config"
+  import { isDarkTheme, onThemeChange } from "@/lib/theme"
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        io.unobserve(entry.target)
+        const section = entry.target as HTMLElement
+        const light = JSON.parse(section.dataset.config ?? "{}") as Hero3DConfig
+        const dark = JSON.parse(section.dataset.configDark ?? "{}") as Hero3DConfig
+        const pick = (isDark: boolean) => (isDark ? dark : light)
+        import("@/lib/warp-3d")
+          .then(({ createWarp3D }) => {
+            const warp = createWarp3D(section, pick(isDarkTheme()))
+            warp.refresh()
+            onThemeChange((isDark) => warp.update(pick(isDark)))
+          })
+          .catch((e) => console.warn("[warp-3d] No se pudo cargar la animación:", e))
+      }
+    },
+    { rootMargin: "200% 0px" },
+  )
+
+  document.querySelectorAll<HTMLElement>("[data-warp]").forEach((section) => io.observe(section))
+</script>
